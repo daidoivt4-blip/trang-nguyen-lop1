@@ -10,7 +10,6 @@
   const STORAGE_KEYS = {
     name: "tntv1_student_name",
     style: "tntv1_interaction_style",
-    autoRead: "tntv1_auto_read",
     sound: "tntv1_sound",
     qStatus: "tntv1_question_status",
     history: "tntv1_exam_history"
@@ -20,7 +19,6 @@
   const state = {
     studentName: localStorage.getItem(STORAGE_KEYS.name) || "",
     style: localStorage.getItem(STORAGE_KEYS.style) || "mcq", // "mcq" | "interactive"
-    autoRead: localStorage.getItem(STORAGE_KEYS.autoRead) !== "false",
     soundOn: localStorage.getItem(STORAGE_KEYS.sound) !== "false",
     qStatus: loadJson(STORAGE_KEYS.qStatus, {}),
     history: loadJson(STORAGE_KEYS.history, []),
@@ -106,8 +104,17 @@
     } catch (_) {}
   }
 
-  // ---------------- AUDIO GIỌNG CÔ GIÁO TIẾNG VIỆT CHUẨN (vi-VN) ----------------
+  // ---------------- AUDIO GIỌNG CÔ GIÁO TIẾNG VIỆT CHUẨN (CHỈ ĐỌC KHI BẤM LOA) ----------------
   let viAudioPlayer = null;
+  let isSpeakingNow = false;
+
+  function setSpeakBtnState(playing) {
+    isSpeakingNow = playing;
+    const btn = $("btn-speak-question");
+    if (!btn) return;
+    btn.textContent = playing ? "🔊 Đang đọc (Bấm để dừng)" : "🔊 Nghe đọc";
+    btn.classList.toggle("speaking", playing);
+  }
 
   function stopSpeaking() {
     try {
@@ -118,8 +125,7 @@
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      const btn = $("btn-speak-question");
-      if (btn) btn.textContent = "🔊 Đọc câu hỏi";
+      setSpeakBtnState(false);
     } catch (_) {}
   }
 
@@ -143,9 +149,9 @@
   function fallbackStrictVietnameseTTS(q, isManual) {
     if (!("speechSynthesis" in window)) return;
     const voices = window.speechSynthesis.getVoices() || [];
-    // CHỈ cho phép đọc nếu máy có cài đúng giọng Tiếng Việt (vi-VN), tuyệt đối KHÔNG dùng giọng tiếng Anh đọc nhầm!
     const viVoice = voices.find((v) => /^vi(-|_|$)/i.test(v.lang) || /vietnam/i.test(v.name));
     if (!viVoice) {
+      setSpeakBtnState(false);
       if (isManual) {
         alert("Đang tải âm thanh giọng đọc Tiếng Việt, vui lòng bấm lại sau giây lát.");
       }
@@ -156,13 +162,19 @@
     utter.voice = viVoice;
     utter.lang = "vi-VN";
     utter.rate = 0.92;
+    utter.onend = () => setSpeakBtnState(false);
+    utter.onerror = () => setSpeakBtnState(false);
+    setSpeakBtnState(true);
     window.speechSynthesis.speak(utter);
   }
 
-  function speakQuestion(q, isManual) {
+  function toggleSpeakQuestion(q) {
+    if (isSpeakingNow) {
+      stopSpeaking();
+      return;
+    }
     stopSpeaking();
     const audioUrl = q.audioSrc || `audio/${q.id}.mp3`;
-    const btn = $("btn-speak-question");
 
     try {
       if (!viAudioPlayer) {
@@ -170,25 +182,23 @@
       }
       viAudioPlayer.src = audioUrl;
       viAudioPlayer.playbackRate = 1.0;
-      if (btn) btn.textContent = "🔊 Đang đọc...";
+      setSpeakBtnState(true);
 
-      viAudioPlayer.onended = () => {
-        if (btn) btn.textContent = "🔊 Đọc câu hỏi";
-      };
+      viAudioPlayer.onended = () => setSpeakBtnState(false);
       viAudioPlayer.onerror = () => {
-        if (btn) btn.textContent = "🔊 Đọc câu hỏi";
-        fallbackStrictVietnameseTTS(q, isManual);
+        setSpeakBtnState(false);
+        fallbackStrictVietnameseTTS(q, true);
       };
 
       const playPromise = viAudioPlayer.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-          if (btn) btn.textContent = "🔊 Đọc câu hỏi";
-          if (isManual) fallbackStrictVietnameseTTS(q, true);
+          setSpeakBtnState(false);
+          fallbackStrictVietnameseTTS(q, true);
         });
       }
     } catch (_) {
-      fallbackStrictVietnameseTTS(q, isManual);
+      fallbackStrictVietnameseTTS(q, true);
     }
   }
 
@@ -393,12 +403,8 @@
   }
 
   function updateUtilityButtons() {
-    const readBtn = $("toggle-auto-read");
-    readBtn.textContent = `🔊 Tự đọc câu hỏi: ${state.autoRead ? "Bật" : "Tắt"}`;
-    readBtn.classList.toggle("active", state.autoRead);
-
     const soundBtn = $("toggle-sound");
-    soundBtn.textContent = `🔔 Âm thanh: ${state.soundOn ? "Bật" : "Tắt"}`;
+    soundBtn.textContent = `🔔 Hiệu ứng âm thanh: ${state.soundOn ? "Bật" : "Tắt"}`;
     soundBtn.classList.toggle("active", state.soundOn);
   }
 
@@ -688,11 +694,8 @@
       nextBtn.classList.remove("finish-btn");
     }
 
-    if (state.autoRead) {
-      speakQuestion(q, false);
-    } else {
-      stopSpeaking();
-    }
+    // Chỉ dừng âm thanh câu cũ khi chuyển câu, KHÔNG tự động đọc — chỉ đọc khi bé bấm nút cái loa 🔊
+    stopSpeaking();
   }
 
   function renderAnswerArea(q) {
@@ -1636,12 +1639,6 @@
       localStorage.setItem(STORAGE_KEYS.name, state.studentName);
     });
 
-    $("toggle-auto-read").addEventListener("click", () => {
-      state.autoRead = !state.autoRead;
-      localStorage.setItem(STORAGE_KEYS.autoRead, String(state.autoRead));
-      updateUtilityButtons();
-    });
-
     $("toggle-sound").addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       localStorage.setItem(STORAGE_KEYS.sound, String(state.soundOn));
@@ -1716,7 +1713,7 @@
 
     $("btn-speak-question").addEventListener("click", () => {
       const q = state.questions[state.currentIndex];
-      if (q) speakQuestion(q, true);
+      if (q) toggleSpeakQuestion(q);
     });
 
     $("btn-flag-question").addEventListener("click", () => {
