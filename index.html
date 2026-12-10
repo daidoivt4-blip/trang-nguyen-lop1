@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Trạng Nguyên Lớp 1" />
+  <meta name="theme-color" content="#a61b1b" />
+  <title>Ôn Thi Trạng Nguyên Tiếng Việt Lớp 1 – Vòng Cấp Trường</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cellipse cx='22' cy='48' rx='20' ry='9' fill='%23b91c1c' stroke='%23fbbf24' stroke-width='3'/%3E%3Cellipse cx='98' cy='48' rx='20' ry='9' fill='%23b91c1c' stroke='%23fbbf24' stroke-width='3'/%3E%3Cpath d='M30 56 C30 22, 90 22, 90 56 Z' fill='%23a61b1b' stroke='%23fbbf24' stroke-width='4'/%3E%3Ccircle cx='60' cy='44' r='7' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+
+  <div class="top-ribbon">
+    🏮 SÂN CHƠI ÔN LUYỆN TRẠNG NGUYÊN TIẾNG VIỆT • LỚP 1 • VÒNG CẤP TRƯỜNG 🏮
+  </div>
+
+  <main class="app-container">
+    <!-- ==================== 1. MÀN HÌNH TRANG CHỦ ==================== -->
+    <section id="home-screen">
+      <div class="hero-card">
+        <div class="hero-top-row">
+          <!-- Mascot Trạng Nguyên Chibi đội mũ cánh chuồn -->
+          <div class="mascot-wrap" aria-hidden="true">
+            <svg width="78" height="78" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Cánh chuồn trái & phải -->
+              <ellipse cx="18" cy="42" rx="16" ry="7" fill="#B91C1C" stroke="#F59E0B" stroke-width="3"/>
+              <ellipse cx="102" cy="42" rx="16" ry="7" fill="#B91C1C" stroke="#F59E0B" stroke-width="3"/>
+              <!-- Thân mũ Trạng Nguyên -->
+              <path d="M28 48 C28 15, 92 15, 92 48 Z" fill="#A61B1B" stroke="#FBBF24" stroke-width="3.5"/>
+              <rect x="25" y="45" width="70" height="9" rx="4.5" fill="#7F1D1D" stroke="#FBBF24" stroke-width="2.5"/>
+              <polygon points="60,26 67,33 60,40 53,33" fill="#FBBF24"/>
+              <circle cx="60" cy="33" r="3" fill="#2563EB"/>
+              <!-- Khuôn mặt bé Trạng -->
+              <circle cx="60" cy="70" r="23" fill="#FFE4C4" stroke="#E5B887" stroke-width="2"/>
+              <circle cx="51" cy="68" r="3.3" fill="#291D12"/>
+              <circle cx="69" cy="68" r="3.3" fill="#291D12"/>
+              <circle cx="50" cy="67" r="1.1" fill="#FFFFFF"/>
+              <circle cx="68" cy="67" r="1.1" fill="#FFFFFF"/>
+              <ellipse cx="44" cy="75" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
+              <ellipse cx="76" cy="75" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
+              <path d="M53 78 Q60 85 67 78" stroke="#A61B1B" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Áo bào đỏ thêu vàng -->
+              <path d="M34 112 C35 93, 85 93, 86 112 Z" fill="#B91C1C" stroke="#FBBF24" stroke-width="3"/>
+              <path d="M52 94 L60 105 L68 94" stroke="#FBBF24" stroke-width="3" fill="none"/>
+            </svg>
+          </div>
+
+          <div class="hero-text">
+            <div class="scholar-plaque">✨ Trạng Nguyên Tiếng Việt • Lớp 1 ✨</div>
+            <h1 class="hero-title">Ôn Thi Vòng Cấp Trường (Ngày 2)</h1>
+            <p class="hero-subtitle">Bộ đề 54 câu hỏi trắc nghiệm có tranh minh họa & đọc giọng Tiếng Việt cho bé ôn trên iPad, Điện thoại</p>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <div class="student-name-box">
+            <label for="student-name-input">👶 Tên bé:</label>
+            <input id="student-name-input" type="text" placeholder="Nhập tên của bé..." maxlength="30" />
+          </div>
+
+          <div class="utility-pills">
+            <button id="toggle-auto-read" class="pill-btn active" type="button">
+              🔊 Tự đọc câu hỏi: Bật
+            </button>
+            <button id="toggle-sound" class="pill-btn active" type="button">
+              🔔 Âm thanh: Bật
+            </button>
+            <button id="btn-open-ipad-guide" class="pill-btn ipad-btn" type="button">
+              📱 Mở trên iPad / Điện thoại
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chọn kiểu tương tác câu hỏi -->
+      <div class="section-card">
+        <div class="section-heading">
+          <h2>🎯 Chọn kiểu bấm làm bài cho bé</h2>
+        </div>
+        <div class="style-switch-grid">
+          <button id="style-mcq-btn" class="style-option selected" type="button">
+            <span class="style-icon">👆</span>
+            <div>
+              <div class="style-title">
+                Trắc nghiệm Chọn Đáp Án (A, B, C, D)
+                <span class="badge-rec">Dễ nhất trên ĐT & iPad</span>
+              </div>
+              <div class="style-desc">
+                Tất cả 54 câu hỏi đều chuyển thành nút bấm chọn A, B, C, D to rõ — bé chỉ cần chạm 1 lần để chọn.
+              </div>
+            </div>
+          </button>
+
+          <button id="style-interactive-btn" class="style-option" type="button">
+            <span class="style-icon">🧩</span>
+            <div>
+              <div class="style-title">Tương tác Chuẩn Phòng Thi Trạng Nguyên</div>
+              <div class="style-desc">
+                Giữ nguyên dạng chạm nối cặp, chạm xếp vào 2 nhóm, chạm ghép chữ cái giống hệt bài thi thật ở trường (không cần bàn phím).
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Chế độ vào thi chính -->
+      <div class="mode-grid">
+        <button id="btn-start-exam" class="mode-card exam-official" type="button">
+          <div>
+            <span class="mode-tag">⏱️ 30 Phút • Tối đa 300 Điểm</span>
+            <h3>🏆 Thi Thử Chuẩn Vòng Cấp Trường (30 Câu)</h3>
+            <p>Bốc đề chuẩn cấu trúc từ Câu 1 đến Câu 30, tính giờ và phong danh hiệu Trạng Nguyên, Bảng Nhãn, Thám Hoa.</p>
+          </div>
+          <span class="mode-cta">▶️ Bắt đầu vào thi ngay</span>
+        </button>
+
+        <button id="btn-start-all" class="mode-card practice-all" type="button">
+          <div>
+            <span class="mode-tag">📚 Đầy đủ 54 Câu trong PDF</span>
+            <h3>📖 Ôn Luyện Hết Bộ Đề (Báo Đúng/Sai Ngay)</h3>
+            <p>Làm lần lượt trọn bộ 54 câu hỏi & biến thể, có chấm đáp án và hiển thị lời giải ngay sau từng câu.</p>
+          </div>
+          <span class="mode-cta">✏️ Vào ôn luyện 54 câu</span>
+        </button>
+
+        <button id="btn-start-wrong" class="mode-card practice-wrong" type="button">
+          <div>
+            <span id="wrong-count-tag" class="mode-tag">🌟 Đã lưu tự động trên máy</span>
+            <h3>🔁 Luyện Lại Các Câu Bé Làm Sai</h3>
+            <p id="wrong-card-desc">Tập trung ôn kỹ những câu bé từng nhầm lẫn để nhớ bài thật chắc trước khi thi thật.</p>
+          </div>
+          <span class="mode-cta">🎯 Ôn lại câu cần nhớ</span>
+        </button>
+      </div>
+
+      <!-- Luyện theo từng nhóm dạng bài -->
+      <div class="section-card">
+        <div class="section-heading">
+          <h2>🗂️ Chọn ôn nhanh theo từng dạng câu hỏi</h2>
+        </div>
+        <div id="topic-grid" class="topic-grid"></div>
+      </div>
+
+      <!-- Danh sách toàn bộ 53 câu hỏi để bé chọn vào làm trực tiếp -->
+      <div class="section-card">
+        <div class="section-heading">
+          <h2>📋 Danh sách 54 câu hỏi trong đề (Chạm vào câu bất kỳ để làm ngay)</h2>
+          <span id="solved-summary-badge" class="q-points-badge">Đã làm đúng: 0 / 54 câu</span>
+        </div>
+        <div id="browser-filter-bar" class="filter-bar"></div>
+        <div id="question-browser-list" class="question-browser-list"></div>
+      </div>
+
+      <!-- Bảng vàng lịch sử thi của bé -->
+      <div class="section-card">
+        <div class="section-heading">
+          <h2>🏅 Bảng Vàng Nhật Ký Thi Của Bé</h2>
+          <button id="btn-clear-history" class="pill-btn" type="button">🗑️ Xóa lịch sử</button>
+        </div>
+        <div id="history-container" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MÀN HÌNH LÀM BÀI THI ==================== -->
+    <section id="quiz-screen" class="quiz-screen-wrap hidden">
+      <div class="quiz-topbar">
+        <div class="quiz-topbar-row">
+          <button id="btn-exit-quiz" class="btn-back-home" type="button">🏠 Trang chủ</button>
+          <div class="quiz-status-pills">
+            <span id="quiz-progress-pill" class="progress-pill">Câu 1 / 30</span>
+            <span id="quiz-timer-pill" class="timer-pill">⏱️ 30:00</span>
+          </div>
+          <button id="btn-top-submit" class="btn-top-submit" type="button">🏁 Nộp bài</button>
+        </div>
+        <div class="progress-track">
+          <div id="quiz-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="question-card" class="question-card">
+        <div class="q-header-row">
+          <div class="q-badge-group">
+            <span id="q-number-badge" class="q-number-badge">Câu hỏi 1</span>
+            <span id="q-source-badge" class="q-points-badge">10 điểm</span>
+          </div>
+          <div class="q-action-btns">
+            <button id="btn-speak-question" class="btn-speak" type="button">🔊 Đọc câu hỏi</button>
+            <button id="btn-flag-question" class="btn-flag" type="button" title="Đánh dấu xem lại">⭐ Xem lại</button>
+          </div>
+        </div>
+
+        <h2 id="q-prompt-text" class="q-prompt"></h2>
+        <div id="q-hint-box" class="q-hint hidden"></div>
+
+        <div id="q-image-wrap" class="q-main-image-wrap hidden">
+          <img id="q-main-image" class="q-main-image" src="" alt="Hình minh họa câu hỏi" />
+        </div>
+
+        <!-- Vùng tương tác đáp án -->
+        <div id="q-answer-area"></div>
+
+        <!-- Nút kiểm tra ngay (chế độ Ôn luyện) -->
+        <div id="practice-check-row" class="practice-check-row hidden">
+          <button id="btn-check-now" class="btn-check-answer" type="button">✅ Kiểm tra đáp án</button>
+        </div>
+
+        <!-- Hộp giải thích đúng/sai ngay (chế độ Ôn luyện) -->
+        <div id="instant-feedback-box" class="feedback-box hidden"></div>
+      </div>
+
+      <!-- Thanh điều hướng dưới cùng cố định cho iPad / Điện thoại -->
+      <div class="quiz-bottom-bar">
+        <div class="quiz-bottom-inner">
+          <button id="btn-prev-q" class="nav-btn" type="button">⬅️ Câu trước</button>
+          <button id="btn-open-drawer" class="nav-btn grid-toggle-btn" type="button">📋 Danh sách câu</button>
+          <button id="btn-next-q" class="nav-btn primary-next" type="button">Câu tiếp ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MÀN HÌNH KẾT QUẢ BẢNG VÀNG ==================== -->
+    <section id="result-screen" class="hidden">
+      <div class="honor-board">
+        <!-- Mũ Cánh Chuồn Trạng Nguyên Bảng Vàng -->
+        <div class="hat-trophy" aria-hidden="true">
+          <svg viewBox="0 0 180 110" width="140" height="90" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="32" cy="68" rx="28" ry="12" fill="#B91C1C" stroke="#F59E0B" stroke-width="4"/>
+            <ellipse cx="148" cy="68" rx="28" ry="12" fill="#B91C1C" stroke="#F59E0B" stroke-width="4"/>
+            <circle cx="12" cy="68" r="4" fill="#2563EB"/>
+            <circle cx="168" cy="68" r="4" fill="#2563EB"/>
+            <path d="M46 78 C46 24, 134 24, 134 78 Z" fill="#A61B1B" stroke="#FBBF24" stroke-width="4.5"/>
+            <rect x="42" y="74" width="96" height="12" rx="6" fill="#7F1D1D" stroke="#FBBF24" stroke-width="3"/>
+            <polygon points="90,44 102,56 90,68 78,56" fill="#FBBF24"/>
+            <circle cx="90" cy="56" r="5" fill="#2563EB"/>
+          </svg>
+        </div>
+
+        <div class="scholar-plaque">📜 BẢNG VÀNG KẾT QUẢ 📜</div>
+        <h2 id="res-rank-title" class="rank-title">TRẠNG NGUYÊN NHÍ</h2>
+        <div id="res-student-line" style="font-weight:800; color:#6b533b; font-size:1.05rem;"></div>
+        <div id="res-score-big" class="score-big">300 / 300 điểm</div>
+
+        <div class="result-stats-row">
+          <div id="res-correct-chip" class="stat-chip">✅ Đúng: 30 / 30 câu</div>
+          <div id="res-time-chip" class="stat-chip">⏱️ Thời gian: 05:20</div>
+          <div id="res-status-chip" class="stat-chip">🎖️ Đạt chuẩn qua vòng</div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-retry-wrong-now" class="btn-action-lg emerald hidden" type="button">🔁 Làm lại câu vừa sai</button>
+          <button id="btn-new-exam" class="btn-action-lg crimson" type="button">🎲 Thi đề mới (30 câu)</button>
+          <button id="btn-result-home" class="btn-action-lg amber" type="button">🏠 Về trang chủ</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-heading">
+          <h2>🧐 Xem lại chi tiết bài làm & lời giải</h2>
+          <div class="utility-pills">
+            <button class="filter-chip active" data-rev-filter="all" type="button">Tất cả</button>
+            <button class="filter-chip" data-rev-filter="wrong" type="button">❌ Câu sai / Chưa làm</button>
+            <button class="filter-chip" data-rev-filter="correct" type="button">✅ Câu đúng</button>
+          </div>
+        </div>
+        <div id="review-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL DANH SÁCH CÂU HỎI KHI ĐANG THI ==================== -->
+  <div id="drawer-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="section-heading">
+        <h2>📋 Bảng chọn nhanh câu hỏi</h2>
+        <button id="btn-close-drawer" class="pill-btn" type="button">✖ Đóng</button>
+      </div>
+      <div style="font-size:0.88rem; font-weight:700; color:#6b533b;">
+        🟢 Màu xanh: Đã chọn đáp án &nbsp;|&nbsp; ⚪ Màu trắng: Chưa làm &nbsp;|&nbsp; ⭐ Đánh dấu xem lại
+      </div>
+      <div id="drawer-grid" class="drawer-grid"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:14px;">
+        <button id="btn-drawer-continue" class="pill-btn" type="button">Tiếp tục làm bài</button>
+        <button id="btn-drawer-submit" class="btn-top-submit" type="button">🏁 Nộp bài ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HƯỚNG DẪN MỞ TRÊN IPAD & ĐIỆN THOẠI ==================== -->
+  <div id="ipad-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="section-heading">
+        <h2>📱 Gửi về nhà cho bé làm trên iPad / Điện thoại</h2>
+        <button id="btn-close-ipad-modal" class="pill-btn" type="button">✖ Đóng</button>
+      </div>
+
+      <div id="online-link-box" style="text-align:center; background:#fff1f2; border:2.5px solid #a61b1b; border-radius:16px; padding:16px; margin-bottom:14px;">
+        <div style="font-weight:900; color:#a61b1b; font-size:1.05rem; margin-bottom:6px;">
+          🌐 Link Online 24/7 (Bố tắt máy tính đi công tác, ở nhà bé vẫn thi bình thường!)
+        </div>
+        <div id="online-qr-svg-wrap" style="margin:8px auto;"></div>
+        <div id="online-url-display" style="font-size:1.08rem; font-weight:900; color:#1d4ed8; word-break:break-all; margin:8px 0;"></div>
+        <button id="btn-copy-online-url" class="btn-top-submit" type="button" style="margin-bottom:8px;">
+          📋 Sao chép Link để gửi Zalo về nhà
+        </button>
+        <div style="font-size:0.88rem; color:#6b533b; font-weight:700; line-height:1.4;">
+          Chỉ cần gửi đường link này qua <b>Zalo / Tin nhắn</b> về iPad hoặc Điện thoại ở nhà. Người nhà bấm vào link là bé làm bài được ngay (có đầy đủ tranh & giọng đọc Tiếng Việt chuẩn)!
+        </div>
+      </div>
+
+      <div style="background:#eff6ff; border:2px solid #93c5fd; border-radius:16px; padding:14px;">
+        <div style="font-weight:900; color:#1d4ed8; font-size:1rem; margin-bottom:6px;">
+          💡 Mẹo lưu thành App trên màn hình chính iPad / iPhone ở nhà:
+        </div>
+        <div style="font-size:0.88rem; color:#1e3a8a; font-weight:600; line-height:1.45;">
+          Trên iPad/iPhone ở nhà, mở đường link trên bằng <b>Safari</b> → bấm nút <b>Chia sẻ (Share ⬆️)</b> → chọn <b>"Thêm vào Màn hình chính" (Add to Home Screen)</b>. Lần sau bé chỉ cần chạm biểu tượng <b>Trạng Nguyên Lớp 1</b> trên màn hình iPad để học!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PHÓNG TO TRANH MINH HỌA ==================== -->
+  <div id="zoom-modal" class="modal-backdrop hidden">
+    <div style="text-align:center;">
+      <img id="zoom-modal-img" class="zoom-img" src="" alt="Phóng to hình ảnh" />
+      <div style="margin-top:10px;">
+        <button id="btn-close-zoom" class="pill-btn" type="button">✖ Đóng ảnh phóng to</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lan_info.js" onerror="window.LAN_INFO=null"></script>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
