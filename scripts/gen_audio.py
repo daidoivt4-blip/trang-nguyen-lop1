@@ -72,25 +72,31 @@ async def gen_one(sem, qid, text):
         for attempt in range(5):
             try:
                 comm = edge_tts.Communicate(text, VOICE, rate=RATE)
-                await asyncio.wait_for(comm.save(out_path), timeout=25.0)
+                await asyncio.wait_for(comm.save(out_path), timeout=65.0)
                 sz = os.path.getsize(out_path)
                 if sz < 2000:
                     raise RuntimeError(f"Small file: {sz}")
                 print(f"OK {qid}: {sz} bytes", flush=True)
-                await asyncio.sleep(0.2)
+                await asyncio.sleep(0.4)
                 return sz
             except Exception as e:
-                print(f"Retry {attempt+1} for {qid}: {e}", flush=True)
+                print(f"Retry {attempt+1} for {qid}: {type(e).__name__}: {e}", flush=True)
                 if attempt == 4:
                     raise
-                await asyncio.sleep(1.5 * (attempt + 1))
+                await asyncio.sleep(2.5 * (attempt + 1))
 
 
 async def main():
-    sem = asyncio.Semaphore(3)
-    tasks = [gen_one(sem, qid, txt) for qid, txt in SCRIPTS.items()]
+    import sys
+    shard = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    num_shards = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    all_items = list(SCRIPTS.items())
+    my_items = all_items[shard::num_shards]
+    print(f"Shard {shard}/{num_shards}: processing {len(my_items)} items", flush=True)
+    sem = asyncio.Semaphore(2)
+    tasks = [gen_one(sem, qid, txt) for qid, txt in my_items]
     sizes = await asyncio.gather(*tasks)
-    print(f"DONE: {len(sizes)} files, {sum(sizes)/1024/1024:.2f} MB", flush=True)
+    print(f"DONE shard {shard}: {len(sizes)} files, {sum(sizes)/1024/1024:.2f} MB", flush=True)
 
 
 if __name__ == "__main__":

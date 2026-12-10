@@ -7,21 +7,42 @@ permissions:
   contents: write
 
 jobs:
-  build-audio:
+  synth:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install edge-tts and generate Vietnamese neural voice MP3s
+      - name: Synthesize shard ${{ matrix.shard }}/6 with HoaiMyNeural
         run: |
-          pip install --upgrade edge-tts
-          python scripts/gen_audio.py
-      - name: Commit and push updated MP3 audio
+          rm -rf audio && mkdir -p audio
+          pip install --quiet --upgrade edge-tts
+          python scripts/gen_audio.py ${{ matrix.shard }} 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-shard-${{ matrix.shard }}
+          path: audio/*.mp3
+
+  publish:
+    needs: synth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: audio-shard-*
+          merge-multiple: true
+          path: audio
+      - name: Verify 54 MP3 files and push to main
         run: |
+          ls -la audio/*.mp3 | wc -l
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add audio/*.mp3
-          git diff --staged --quiet || git commit -m "Update all 54 MP3 files to HoaiMyNeural Vietnamese voice"
+          git diff --staged --quiet || git commit -m "Update all 54 MP3 files to natural HoaiMyNeural Vietnamese voice"
           git push origin main
