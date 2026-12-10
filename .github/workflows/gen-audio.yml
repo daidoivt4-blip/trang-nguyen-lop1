@@ -1,0 +1,27 @@
+name: Generate HoaiMy Neural Audio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install edge-tts and generate Vietnamese neural voice MP3s
+        run: |
+          pip install --upgrade edge-tts
+          python scripts/gen_audio.py
+      - name: Commit and push updated MP3 audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/*.mp3
+          git diff --staged --quiet || git commit -m "Update all 54 MP3 files to HoaiMyNeural Vietnamese voice"
+          git push origin main

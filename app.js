@@ -174,7 +174,7 @@
       return;
     }
     stopSpeaking();
-    const audioUrl = q.audioSrc || `audio/${q.id}.mp3`;
+    const audioUrl = q.audioSrc || `audio/${q.id}.mp3?v=3`;
 
     try {
       if (!viAudioPlayer) {
