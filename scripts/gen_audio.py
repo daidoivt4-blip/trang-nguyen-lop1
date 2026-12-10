@@ -21,11 +21,11 @@ if not os.path.exists(ONNX_PATH):
     urllib.request.urlretrieve(JSON_URL, JSON_PATH)
 
 SCRIPTS = {
-    "q01a": "Tiếng nào có âm a? . Đáp án A: bò. . Đáp án Bê: cò. . Đáp án Xê: cá. . Đáp án Đê: hổ.",
-    "q01b": "Từ nào là tên một con vật? . Đáp án A: rổ. . Đáp án Bê: rá. . Đáp án Xê: rùa. . Đáp án Đê: rửa.",
-    "q01c": "Tiếng nào có âm e? . Đáp án A: mẹ. . Đáp án Bê: chị. . Đáp án Xê: bà. . Đáp án Đê: bố.",
-    "q02a": "Từ nào là tên một loại củ? . Đáp án A: nghệ. . Đáp án Bê: nghe. . Đáp án Xê: nghé. . Đáp án Đê: nghề.",
-    "q02b": "Từ nào là tên một loại quả? . Đáp án A: mí. . Đáp án Bê: me. . Đáp án Xê: mũ. . Đáp án Đê: mẹ.",
+    "q01a": "Tiếng nào có âm a? . Đáp án A, tiếng bò. . Đáp án Bê, tiếng cò. . Đáp án Xê, tiếng cá. . Đáp án Đê, tiếng hổ.",
+    "q01b": "Từ nào là tên một con vật? . Đáp án A, từ rổ. . Đáp án Bê, từ rá. . Đáp án Xê, từ rùa. . Đáp án Đê, từ rửa.",
+    "q01c": "Tiếng nào có âm e? . Đáp án A, tiếng mẹ. . Đáp án Bê, tiếng chị. . Đáp án Xê, tiếng bà. . Đáp án Đê, tiếng bố.",
+    "q02a": "Từ nào là tên một loại củ? . Đáp án A, từ nghệ. . Đáp án Bê, từ nghe. . Đáp án Xê, từ nghé. . Đáp án Đê, từ nghề.",
+    "q02b": "Từ nào là tên một loại quả? . Đáp án A, từ mí. . Đáp án Bê, từ me. . Đáp án Xê, từ mũ. . Đáp án Đê, từ mẹ.",
     "q03a": "Bạn gà và bạn thỏ che đi các chữ cái nào? . Con hãy quan sát bức tranh và chọn đáp án đúng nhé.",
     "q04a": "Tên đồ vật nào có vần ên? . Con hãy quan sát bốn bức tranh A, Bê, Xê, Đê để chọn đáp án đúng nhé.",
     "q04b": "Tên đồ vật nào có âm ua? . Con hãy quan sát bốn bức tranh A, Bê, Xê, Đê để chọn đáp án đúng nhé.",
@@ -84,10 +84,10 @@ def synthesize_wav(voice, text, wav_path):
     sig = inspect.signature(voice.synthesize)
     if "wav_file" in sig.parameters:
         with wave.open(wav_path, "wb") as wf:
-            voice.synthesize(text, wf, length_scale=1.18, sentence_silence=0.38)
+            voice.synthesize(text, wf, length_scale=1.24, sentence_silence=0.45)
     else:
         from piper.config import SynthesisConfig
-        cfg = SynthesisConfig(length_scale=1.18)
+        cfg = SynthesisConfig(length_scale=1.24)
         with wave.open(wav_path, "wb") as wf:
             if hasattr(voice, "synthesize_wav"):
                 voice.synthesize_wav(text, wf, syn_config=cfg)
@@ -122,7 +122,7 @@ def main():
             sr = w0.getframerate()
             sw = w0.getsampwidth()
             ch = w0.getnchannels()
-        silence_bytes = b"\x00" * int(sr * 0.36) * sw * ch
+        silence_bytes = b"\x00" * int(sr * 0.45) * sw * ch
         with wave.open(wav_path, "wb") as wout:
             wout.setparams(params)
             for idx, pw in enumerate(part_wavs):
