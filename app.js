@@ -10,11 +10,16 @@
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
   const PAIR_COLORS = ["#2563eb", "#d97706", "#059669"];
   const STORAGE_KEYS = {
-    name: "tntv1_student_name",
-    sound: "tntv1_sound",
-    qStatus: "tntv1_question_status",
-    history: "tntv1_exam_history"
+    name: "tntv1_v8_student_name",
+    sound: "tntv1_v8_sound",
+    qStatus: "tntv1_v8_question_status",
+    history: "tntv1_v8_exam_history"
   };
+
+  // Dọn sạch dữ liệu thử nghiệm cũ trong trình duyệt để bộ 54 câu mới tinh 100% cho bé làm
+  try {
+    ["tntv1_question_status", "tntv1_exam_history"].forEach((k) => localStorage.removeItem(k));
+  } catch (_) {}
 
   const state = {
     studentName: localStorage.getItem(STORAGE_KEYS.name) || "",
@@ -159,7 +164,7 @@
       return;
     }
     stopSpeaking();
-    const audioUrl = q.audioSrc || `audio/${q.id}.mp3?v=6`;
+    const audioUrl = q.audioSrc || `audio/${q.id}.mp3?v=8`;
     try {
       if (!viAudioPlayer) viAudioPlayer = new Audio();
       viAudioPlayer.src = audioUrl;
@@ -716,7 +721,7 @@
                     <span class="pdf-radio-circle"></span>
                     <span>${LETTERS[idx]}.</span>
                   </span>
-                  <img class="pdf-image-choice-pic" src="${escapeHtml(opt.img)}" alt="${escapeHtml(opt.alt)}" />
+                  <img class="pdf-image-choice-pic" src="${escapeHtml(opt.img)}" alt="" />
                 </button>
               `;
             })
@@ -865,7 +870,7 @@
                 }`;
                 return `
                   <button class="pdf-match-bar ${cls}" type="button" draggable="true" data-m-left="${li}">
-                    ${item.img ? `<img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.label || "")}" />` : ""}
+                    ${item.img ? `<img src="${escapeHtml(item.img)}" alt="" />` : ""}
                     ${item.text ? `<span>${escapeHtml(item.text)}</span>` : ""}
                     ${hasPair ? `<span class="match-dot-badge left-dot dot-${li % 3}">${li + 1}</span>` : ""}
                   </button>
@@ -887,7 +892,7 @@
                 }`;
                 return `
                   <button class="pdf-match-bar ${cls}" type="button" data-m-right="${ri}">
-                    ${item.img ? `<img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.label || "")}" />` : ""}
+                    ${item.img ? `<img src="${escapeHtml(item.img)}" alt="" />` : ""}
                     ${item.text ? `<span>${escapeHtml(item.text)}</span>` : ""}
                     ${hasPair ? `<span class="match-dot-badge right-dot dot-${li % 3}">${li + 1}</span>` : ""}
                   </button>
@@ -958,10 +963,6 @@
     if (q.type === "group") {
       const placements = resp.placements || {};
       const unplaced = q.items.map((_, idx) => idx).filter((idx) => placements[idx] === undefined);
-
-      if (state.activeGroupItem === null && unplaced.length > 0) {
-        state.activeGroupItem = unplaced[0];
-      }
 
       area.innerHTML = `
         <div class="pdf-group-pool" id="pdf-pool-zone">
@@ -1084,7 +1085,7 @@
                 >
                   ${
                     hasImg
-                      ? `<img src="${escapeHtml(q.tileImages[tileIdx])}" alt="${escapeHtml(q.tiles[tileIdx])}" />`
+                      ? `<img src="${escapeHtml(q.tileImages[tileIdx])}" alt="" />`
                       : escapeHtml(q.tiles[tileIdx])
                   }
                 </button>
