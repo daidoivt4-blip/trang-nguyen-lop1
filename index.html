@@ -9,10 +9,7 @@
   <meta name="theme-color" content="#a61b1b" />
   <title>Ôn Thi Trạng Nguyên Tiếng Việt Lớp 1 – Vòng Cấp Trường</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cellipse cx='22' cy='48' rx='20' ry='9' fill='%23b91c1c' stroke='%23fbbf24' stroke-width='3'/%3E%3Cellipse cx='98' cy='48' rx='20' ry='9' fill='%23b91c1c' stroke='%23fbbf24' stroke-width='3'/%3E%3Cpath d='M30 56 C30 22, 90 22, 90 56 Z' fill='%23a61b1b' stroke='%23fbbf24' stroke-width='4'/%3E%3Ccircle cx='60' cy='44' r='7' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="hidden"></canvas>
@@ -26,18 +23,14 @@
     <section id="home-screen">
       <div class="hero-card">
         <div class="hero-top-row">
-          <!-- Mascot Trạng Nguyên Chibi đội mũ cánh chuồn -->
           <div class="mascot-wrap" aria-hidden="true">
-            <svg width="78" height="78" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- Cánh chuồn trái & phải -->
+            <svg width="76" height="76" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
               <ellipse cx="18" cy="42" rx="16" ry="7" fill="#B91C1C" stroke="#F59E0B" stroke-width="3"/>
               <ellipse cx="102" cy="42" rx="16" ry="7" fill="#B91C1C" stroke="#F59E0B" stroke-width="3"/>
-              <!-- Thân mũ Trạng Nguyên -->
               <path d="M28 48 C28 15, 92 15, 92 48 Z" fill="#A61B1B" stroke="#FBBF24" stroke-width="3.5"/>
               <rect x="25" y="45" width="70" height="9" rx="4.5" fill="#7F1D1D" stroke="#FBBF24" stroke-width="2.5"/>
               <polygon points="60,26 67,33 60,40 53,33" fill="#FBBF24"/>
               <circle cx="60" cy="33" r="3" fill="#2563EB"/>
-              <!-- Khuôn mặt bé Trạng -->
               <circle cx="60" cy="70" r="23" fill="#FFE4C4" stroke="#E5B887" stroke-width="2"/>
               <circle cx="51" cy="68" r="3.3" fill="#291D12"/>
               <circle cx="69" cy="68" r="3.3" fill="#291D12"/>
@@ -46,7 +39,6 @@
               <ellipse cx="44" cy="75" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
               <ellipse cx="76" cy="75" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
               <path d="M53 78 Q60 85 67 78" stroke="#A61B1B" stroke-width="3" stroke-linecap="round" fill="none"/>
-              <!-- Áo bào đỏ thêu vàng -->
               <path d="M34 112 C35 93, 85 93, 86 112 Z" fill="#B91C1C" stroke="#FBBF24" stroke-width="3"/>
               <path d="M52 94 L60 105 L68 94" stroke="#FBBF24" stroke-width="3" fill="none"/>
             </svg>
@@ -55,7 +47,7 @@
           <div class="hero-text">
             <div class="scholar-plaque">✨ Trạng Nguyên Tiếng Việt • Lớp 1 ✨</div>
             <h1 class="hero-title">Ôn Thi Vòng Cấp Trường (Ngày 2)</h1>
-            <p class="hero-subtitle">Bộ đề 54 câu hỏi trắc nghiệm có tranh minh họa & đọc giọng Tiếng Việt cho bé ôn trên iPad, Điện thoại</p>
+            <p class="hero-subtitle">Giao diện câu hỏi & cách làm bài giống hệt đề thi gốc trong PDF • Giọng đọc cô giáo miền Bắc • Tối ưu cho iPad & Điện thoại</p>
           </div>
         </div>
 
@@ -76,64 +68,42 @@
         </div>
       </div>
 
-      <!-- Chọn kiểu tương tác câu hỏi -->
-      <div class="section-card">
-        <div class="section-heading">
-          <h2>🎯 Chọn kiểu bấm làm bài cho bé</h2>
-        </div>
-        <div class="style-switch-grid">
-          <button id="style-mcq-btn" class="style-option selected" type="button">
-            <span class="style-icon">👆</span>
-            <div>
-              <div class="style-title">
-                Trắc nghiệm Chọn Đáp Án (A, B, C, D)
-                <span class="badge-rec">Dễ nhất trên ĐT & iPad</span>
-              </div>
-              <div class="style-desc">
-                Tất cả 54 câu hỏi đều chuyển thành nút bấm chọn A, B, C, D to rõ — bé chỉ cần chạm 1 lần để chọn.
-              </div>
-            </div>
-          </button>
-
-          <button id="style-interactive-btn" class="style-option" type="button">
-            <span class="style-icon">🧩</span>
-            <div>
-              <div class="style-title">Tương tác Chuẩn Phòng Thi Trạng Nguyên</div>
-              <div class="style-desc">
-                Giữ nguyên dạng chạm nối cặp, chạm xếp vào 2 nhóm, chạm ghép chữ cái giống hệt bài thi thật ở trường (không cần bàn phím).
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- 3 Chế độ vào thi chính -->
+      <!-- 4 Chế độ Thi & Ôn tập (Gồm Thi 30 Câu, Thi 50 Câu không hiện đáp án, Ôn luyện 54 Câu, Luyện Câu Sai) -->
       <div class="mode-grid">
-        <button id="btn-start-exam" class="mode-card exam-official" type="button">
+        <button id="btn-start-exam30" class="mode-card exam-official" type="button">
           <div>
             <span class="mode-tag">⏱️ 30 Phút • Tối đa 300 Điểm</span>
-            <h3>🏆 Thi Thử Chuẩn Vòng Cấp Trường (30 Câu)</h3>
-            <p>Bốc đề chuẩn cấu trúc từ Câu 1 đến Câu 30, tính giờ và phong danh hiệu Trạng Nguyên, Bảng Nhãn, Thám Hoa.</p>
+            <h3>🏆 Thi Chuẩn Cấp Trường (30 Câu)</h3>
+            <p>Làm 30 câu chuẩn cấu trúc (Câu 1 → Câu 30), không hiện đáp án khi làm, nộp bài mới chấm điểm.</p>
           </div>
-          <span class="mode-cta">▶️ Bắt đầu vào thi ngay</span>
+          <span class="mode-cta">▶️ Vào thi 30 câu</span>
+        </button>
+
+        <button id="btn-start-exam50" class="mode-card exam-50" type="button">
+          <div>
+            <span class="mode-tag">⏱️ 50 Phút • Tối đa 500 Điểm</span>
+            <h3>🌟 Thi Tổng Hợp (50 Câu / Lần)</h3>
+            <p>Làm 1 lần 50 câu hỏi trong bộ đề, không hiện đáp án trong lúc thi (giống thi 30 câu), nộp bài mới chấm.</p>
+          </div>
+          <span class="mode-cta">▶️ Vào thi 50 câu</span>
         </button>
 
         <button id="btn-start-all" class="mode-card practice-all" type="button">
           <div>
-            <span class="mode-tag">📚 Đầy đủ 54 Câu trong PDF</span>
-            <h3>📖 Ôn Luyện Hết Bộ Đề (Báo Đúng/Sai Ngay)</h3>
-            <p>Làm lần lượt trọn bộ 54 câu hỏi & biến thể, có chấm đáp án và hiển thị lời giải ngay sau từng câu.</p>
+            <span class="mode-tag">📚 Trọn bộ 54 Câu trong PDF</span>
+            <h3>📖 Ôn Luyện Từng Câu (Có Giải Thích)</h3>
+            <p>Làm lần lượt từng câu trong PDF, có nút kiểm tra đúng/sai và xem giải thích ngay sau mỗi câu.</p>
           </div>
-          <span class="mode-cta">✏️ Vào ôn luyện 54 câu</span>
+          <span class="mode-cta">✏️ Ôn luyện 54 câu</span>
         </button>
 
         <button id="btn-start-wrong" class="mode-card practice-wrong" type="button">
           <div>
-            <span id="wrong-count-tag" class="mode-tag">🌟 Đã lưu tự động trên máy</span>
-            <h3>🔁 Luyện Lại Các Câu Bé Làm Sai</h3>
-            <p id="wrong-card-desc">Tập trung ôn kỹ những câu bé từng nhầm lẫn để nhớ bài thật chắc trước khi thi thật.</p>
+            <span id="wrong-count-tag" class="mode-tag">🌟 Tự động lưu câu sai</span>
+            <h3>🔁 Luyện Lại Các Câu Làm Sai</h3>
+            <p id="wrong-card-desc">Ôn riêng những câu bé từng trả lời chưa đúng để nhớ chắc kiến thức trước khi thi.</p>
           </div>
-          <span class="mode-cta">🎯 Ôn lại câu cần nhớ</span>
+          <span class="mode-cta">🎯 Ôn lại câu sai</span>
         </button>
       </div>
 
@@ -145,7 +115,7 @@
         <div id="topic-grid" class="topic-grid"></div>
       </div>
 
-      <!-- Danh sách toàn bộ 53 câu hỏi để bé chọn vào làm trực tiếp -->
+      <!-- Danh sách toàn bộ 54 câu hỏi để bé chọn vào làm trực tiếp -->
       <div class="section-card">
         <div class="section-heading">
           <h2>📋 Danh sách 54 câu hỏi trong đề (Chạm vào câu bất kỳ để làm ngay)</h2>
@@ -165,7 +135,7 @@
       </div>
     </section>
 
-    <!-- ==================== 2. MÀN HÌNH LÀM BÀI THI ==================== -->
+    <!-- ==================== 2. MÀN HÌNH LÀM BÀI THI (Y HỆT BỘ ĐỀ PDF) ==================== -->
     <section id="quiz-screen" class="quiz-screen-wrap hidden">
       <div class="quiz-topbar">
         <div class="quiz-topbar-row">
@@ -181,34 +151,31 @@
         </div>
       </div>
 
-      <div id="question-card" class="question-card">
-        <div class="q-header-row">
-          <div class="q-badge-group">
-            <span id="q-number-badge" class="q-number-badge">Câu hỏi 1</span>
-            <span id="q-source-badge" class="q-points-badge">10 điểm</span>
-          </div>
+      <!-- Tờ đề thi trắng tinh chuẩn định dạng gốc trong file PDF -->
+      <div id="question-card" class="exam-paper-card">
+        <div class="exam-q-top">
+          <h2 id="q-number-title" class="exam-q-title">Câu hỏi 1</h2>
           <div class="q-action-btns">
             <button id="btn-speak-question" class="btn-speak" type="button" title="Bấm để nghe đọc câu hỏi">🔊 Nghe đọc</button>
             <button id="btn-flag-question" class="btn-flag" type="button" title="Đánh dấu xem lại">⭐ Xem lại</button>
           </div>
         </div>
 
-        <h2 id="q-prompt-text" class="q-prompt"></h2>
-        <div id="q-hint-box" class="q-hint hidden"></div>
+        <p id="q-prompt-text" class="exam-q-prompt"></p>
 
-        <div id="q-image-wrap" class="q-main-image-wrap hidden">
-          <img id="q-main-image" class="q-main-image" src="" alt="Hình minh họa câu hỏi" />
+        <div id="q-image-wrap" class="exam-main-image-wrap hidden">
+          <img id="q-main-image" class="exam-main-image" src="" alt="Hình minh họa câu hỏi" />
         </div>
 
-        <!-- Vùng tương tác đáp án -->
+        <!-- Vùng trả lời khớp y hệt từng dạng câu trong PDF -->
         <div id="q-answer-area"></div>
 
-        <!-- Nút kiểm tra ngay (chế độ Ôn luyện) -->
+        <!-- Nút kiểm tra ngay (CHỈ hiện ở chế độ Ôn luyện, KHÔNG hiện khi Thi 30 câu & Thi 50 câu) -->
         <div id="practice-check-row" class="practice-check-row hidden">
           <button id="btn-check-now" class="btn-check-answer" type="button">✅ Kiểm tra đáp án</button>
         </div>
 
-        <!-- Hộp giải thích đúng/sai ngay (chế độ Ôn luyện) -->
+        <!-- Hộp giải thích đúng/sai ngay (CHỈ hiện ở chế độ Ôn luyện) -->
         <div id="instant-feedback-box" class="feedback-box hidden"></div>
       </div>
 
@@ -225,7 +192,6 @@
     <!-- ==================== 3. MÀN HÌNH KẾT QUẢ BẢNG VÀNG ==================== -->
     <section id="result-screen" class="hidden">
       <div class="honor-board">
-        <!-- Mũ Cánh Chuồn Trạng Nguyên Bảng Vàng -->
         <div class="hat-trophy" aria-hidden="true">
           <svg viewBox="0 0 180 110" width="140" height="90" xmlns="http://www.w3.org/2000/svg">
             <ellipse cx="32" cy="68" rx="28" ry="12" fill="#B91C1C" stroke="#F59E0B" stroke-width="4"/>
@@ -252,7 +218,8 @@
 
         <div class="result-actions">
           <button id="btn-retry-wrong-now" class="btn-action-lg emerald hidden" type="button">🔁 Làm lại câu vừa sai</button>
-          <button id="btn-new-exam" class="btn-action-lg crimson" type="button">🎲 Thi đề mới (30 câu)</button>
+          <button id="btn-new-exam30" class="btn-action-lg crimson" type="button">🎲 Thi lại 30 câu</button>
+          <button id="btn-new-exam50" class="btn-action-lg blue" type="button">🌟 Thi lại 50 câu</button>
           <button id="btn-result-home" class="btn-action-lg amber" type="button">🏠 Về trang chủ</button>
         </div>
       </div>
@@ -279,7 +246,7 @@
         <button id="btn-close-drawer" class="pill-btn" type="button">✖ Đóng</button>
       </div>
       <div style="font-size:0.88rem; font-weight:700; color:#6b533b;">
-        🟢 Màu xanh: Đã chọn đáp án &nbsp;|&nbsp; ⚪ Màu trắng: Chưa làm &nbsp;|&nbsp; ⭐ Đánh dấu xem lại
+        🟢 Màu xanh: Đã trả lời &nbsp;|&nbsp; ⚪ Màu trắng: Chưa làm &nbsp;|&nbsp; ⭐ Đánh dấu xem lại
       </div>
       <div id="drawer-grid" class="drawer-grid"></div>
       <div style="display:flex; justify-content:space-between; gap:10px; margin-top:14px;">
@@ -289,7 +256,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL HƯỚNG DẪN MỞ TRÊN IPAD & ĐIỆN THOẠI ==================== -->
+  <!-- ==================== MODAL GỬI LINK VỀ NHÀ CHO IPAD & ĐIỆN THOẠI ==================== -->
   <div id="ipad-modal" class="modal-backdrop hidden">
     <div class="modal-panel">
       <div class="section-heading">
@@ -307,7 +274,7 @@
           📋 Sao chép Link để gửi Zalo về nhà
         </button>
         <div style="font-size:0.88rem; color:#6b533b; font-weight:700; line-height:1.4;">
-          Chỉ cần gửi đường link này qua <b>Zalo / Tin nhắn</b> về iPad hoặc Điện thoại ở nhà. Người nhà bấm vào link là bé làm bài được ngay (có đầy đủ tranh & giọng đọc Tiếng Việt chuẩn)!
+          Chỉ cần gửi đường link này qua <b>Zalo / Tin nhắn</b> về iPad hoặc Điện thoại ở nhà. Người nhà bấm vào link là bé làm bài được ngay!
         </div>
       </div>
 
@@ -316,7 +283,7 @@
           💡 Mẹo lưu thành App trên màn hình chính iPad / iPhone ở nhà:
         </div>
         <div style="font-size:0.88rem; color:#1e3a8a; font-weight:600; line-height:1.45;">
-          Trên iPad/iPhone ở nhà, mở đường link trên bằng <b>Safari</b> → bấm nút <b>Chia sẻ (Share ⬆️)</b> → chọn <b>"Thêm vào Màn hình chính" (Add to Home Screen)</b>. Lần sau bé chỉ cần chạm biểu tượng <b>Trạng Nguyên Lớp 1</b> trên màn hình iPad để học!
+          Trên iPad/iPhone ở nhà, mở đường link trên bằng <b>Safari</b> → bấm nút <b>Chia sẻ (Share ⬆️)</b> → chọn <b>"Thêm vào Màn hình chính" (Add to Home Screen)</b>.
         </div>
       </div>
     </div>
@@ -332,8 +299,8 @@
     </div>
   </div>
 
-  <script src="lan_info.js?v=5" onerror="window.LAN_INFO=null"></script>
-  <script src="questions.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="lan_info.js?v=6" onerror="window.LAN_INFO=null"></script>
+  <script src="questions.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

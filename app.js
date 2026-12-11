@@ -1,24 +1,23 @@
 /* ==========================================================================
    ỨNG DỤNG ÔN THI TRẠNG NGUYÊN TIẾNG VIỆT LỚP 1 - VÒNG CẤP TRƯỜNG
-   Hỗ trợ cảm ứng iPad / Điện thoại, Đọc giọng Tiếng Việt, Chấm điểm Bảng Vàng
+   Giao diện câu hỏi & câu trả lời Y HỆT đề thi gốc trong file PDF (42 trang)
+   Hỗ trợ: Thi 30 câu, Thi 50 câu (nộp bài mới chấm), Ôn luyện 54 câu, Ôn câu sai
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
+  const PAIR_COLORS = ["#2563eb", "#d97706", "#059669"];
   const STORAGE_KEYS = {
     name: "tntv1_student_name",
-    style: "tntv1_interaction_style",
     sound: "tntv1_sound",
     qStatus: "tntv1_question_status",
     history: "tntv1_exam_history"
   };
 
-  // ---------------- STATE ----------------
   const state = {
     studentName: localStorage.getItem(STORAGE_KEYS.name) || "",
-    style: localStorage.getItem(STORAGE_KEYS.style) || "mcq", // "mcq" | "interactive"
     soundOn: localStorage.getItem(STORAGE_KEYS.sound) !== "false",
     qStatus: loadJson(STORAGE_KEYS.qStatus, {}),
     history: loadJson(STORAGE_KEYS.history, []),
@@ -26,14 +25,20 @@
 
     // Active quiz session
     sessionTitle: "",
-    isPractice: false,
+    isPractice: false, // false = Thi 30 câu / Thi 50 câu (KHÔNG hiện đáp án khi làm)
     questions: [],
     currentIndex: 0,
     responses: {}, // { [qId]: responseObj }
-    checkedMap: {}, // { [qId]: boolean } (for practice instant feedback)
+    checkedMap: {}, // { [qId]: boolean } (practice mode only)
     flaggedMap: {}, // { [qId]: boolean }
-    activeMatchLeft: null, // temp selected left index in match
-    activeGroupItem: null, // temp selected item index in group
+
+    // Interaction helpers
+    activeMatchLeft: null,
+    activeMatchRight: null,
+    activeGroupItem: null,
+    activeOrderPos: null,
+    openDropdownKey: null,
+
     timerId: null,
     startTimeMs: 0,
     remainingSec: 1800,
@@ -57,7 +62,26 @@
     } catch (_) {}
   }
 
-  // ---------------- WEB AUDIO SOUND FX (100% OFFLINE) ----------------
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  // ---------------- SOUND FX ----------------
   let audioCtx = null;
   function playTone(type) {
     if (!state.soundOn) return;
@@ -81,7 +105,7 @@
               { f: 250, t: 0.14, d: 0.22 }
             ]
           : type === "tap"
-          ? [{ f: 580, t: 0, d: 0.045 }]
+          ? [{ f: 580, t: 0, d: 0.04 }]
           : [
               { f: 523.25, t: 0, d: 0.12 },
               { f: 659.25, t: 0.12, d: 0.12 },
@@ -94,7 +118,7 @@
         const gain = audioCtx.createGain();
         osc.type = type === "wrong" ? "triangle" : "sine";
         osc.frequency.setValueAtTime(n.f, now + n.t);
-        gain.gain.setValueAtTime(0.14, now + n.t);
+        gain.gain.setValueAtTime(0.13, now + n.t);
         gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -104,7 +128,7 @@
     } catch (_) {}
   }
 
-  // ---------------- AUDIO GIỌNG CÔ GIÁO TIẾNG VIỆT CHUẨN (CHỈ ĐỌC KHI BẤM LOA) ----------------
+  // ---------------- GIỌNG CÔ GIÁO MIỀN BẮC (CHỈ ĐỌC KHI BẤM NÚT LOA) ----------------
   let viAudioPlayer = null;
   let isSpeakingNow = false;
 
@@ -129,263 +153,175 @@
     } catch (_) {}
   }
 
-  function buildSpeechText(q) {
-    if (q.speechText) return q.speechText;
-    let parts = [q.prompt];
-    if (q.type === "fill") {
-      parts.push(`${q.beforeBlank || ""} ... ${q.afterBlank || ""}`);
-    } else if (q.type === "dual-fill") {
-      parts.push(`${q.part1} ... ${q.part2} ...`);
-    }
-    if (state.style === "mcq") {
-      const opts = getMcqOptions(q);
-      if (opts && opts.length) {
-        parts.push(opts.map((o, idx) => `Đáp án ${LETTERS[idx]}: ${o}`).join(". "));
-      }
-    }
-    return parts.join(". ");
-  }
-
-  function fallbackStrictVietnameseTTS(q, isManual) {
-    if (!("speechSynthesis" in window)) return;
-    const voices = window.speechSynthesis.getVoices() || [];
-    const viVoice = voices.find((v) => /^vi(-|_|$)/i.test(v.lang) || /vietnam/i.test(v.name));
-    if (!viVoice) {
-      setSpeakBtnState(false);
-      if (isManual) {
-        alert("Đang tải âm thanh giọng đọc Tiếng Việt, vui lòng bấm lại sau giây lát.");
-      }
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(buildSpeechText(q));
-    utter.voice = viVoice;
-    utter.lang = "vi-VN";
-    utter.rate = 0.92;
-    utter.onend = () => setSpeakBtnState(false);
-    utter.onerror = () => setSpeakBtnState(false);
-    setSpeakBtnState(true);
-    window.speechSynthesis.speak(utter);
-  }
-
   function toggleSpeakQuestion(q) {
     if (isSpeakingNow) {
       stopSpeaking();
       return;
     }
     stopSpeaking();
-    const audioUrl = q.audioSrc || `audio/${q.id}.mp3?v=5`;
-
+    const audioUrl = q.audioSrc || `audio/${q.id}.mp3?v=6`;
     try {
-      if (!viAudioPlayer) {
-        viAudioPlayer = new Audio();
-      }
+      if (!viAudioPlayer) viAudioPlayer = new Audio();
       viAudioPlayer.src = audioUrl;
-      viAudioPlayer.playbackRate = 1.0;
       setSpeakBtnState(true);
-
       viAudioPlayer.onended = () => setSpeakBtnState(false);
-      viAudioPlayer.onerror = () => {
-        setSpeakBtnState(false);
-        fallbackStrictVietnameseTTS(q, true);
-      };
-
-      const playPromise = viAudioPlayer.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          setSpeakBtnState(false);
-          fallbackStrictVietnameseTTS(q, true);
-        });
+      viAudioPlayer.onerror = () => setSpeakBtnState(false);
+      const p = viAudioPlayer.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => setSpeakBtnState(false));
       }
     } catch (_) {
-      fallbackStrictVietnameseTTS(q, true);
+      setSpeakBtnState(false);
     }
   }
 
-  // ---------------- HELPERS ----------------
-  function $(id) {
-    return document.getElementById(id);
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function formatTime(sec) {
-    const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-  }
-
-  function getMcqOptions(q) {
-    if (q.type === "single") return q.options;
-    if (q.type === "fill") return q.mcqOptions || q.options;
-    if (q.mcq && q.mcq.options) return q.mcq.options;
-    return null;
-  }
-
-  function getMcqAnswerIndex(q) {
-    if (q.type === "single" || q.type === "image-single" || q.type === "fill") {
-      return q.answer;
-    }
-    return q.mcq ? q.mcq.answer : 0;
-  }
-
-  // ---------------- ANSWER CHECKING & FORMATTING ----------------
-  function isQuestionAnswered(q, resp, style) {
+  // ---------------- KIỂM TRA ĐÃ LÀM & CHẤM ĐÁP ÁN CHO CẢ 8 DẠNG CÂU HỎI PDF ----------------
+  function isQuestionAnswered(q, resp) {
     if (!resp) return false;
-    if (style === "mcq" || q.type === "single" || q.type === "image-single" || q.type === "fill") {
-      return typeof resp.choice === "number";
+    switch (q.type) {
+      case "single":
+      case "image-single":
+      case "dropdown-blank":
+        return typeof resp.choice === "number";
+      case "multi":
+        return Array.isArray(resp.multiSet) && resp.multiSet.length > 0;
+      case "input-blank":
+        return typeof resp.text === "string" && resp.text.trim().length > 0;
+      case "dual-dropdown":
+        return typeof resp.choice1 === "number" && typeof resp.choice2 === "number";
+      case "match":
+        return resp.pairs && Object.keys(resp.pairs).length === q.leftItems.length;
+      case "group":
+        return resp.placements && Object.keys(resp.placements).length === q.items.length;
+      case "order":
+        return !!resp.touched && Array.isArray(resp.orderIndices) && resp.orderIndices.length === q.tiles.length;
+      default:
+        return false;
     }
-    if (q.type === "multi") {
-      return Array.isArray(resp.multiSet) && resp.multiSet.length > 0;
-    }
-    if (q.type === "dual-fill") {
-      return typeof resp.choice1 === "number" && typeof resp.choice2 === "number";
-    }
-    if (q.type === "match") {
-      return resp.pairs && Object.keys(resp.pairs).length === q.leftItems.length;
-    }
-    if (q.type === "group") {
-      return resp.placements && Object.keys(resp.placements).length === q.items.length;
-    }
-    if (q.type === "order") {
-      return Array.isArray(resp.orderIndices) && resp.orderIndices.length === q.tiles.length;
-    }
-    return false;
   }
 
-  function evaluateQuestion(q, resp, style) {
-    if (!isQuestionAnswered(q, resp, style)) return false;
-
-    if (style === "mcq" || q.type === "single" || q.type === "image-single" || q.type === "fill") {
-      return resp.choice === getMcqAnswerIndex(q);
-    }
-
-    if (q.type === "multi") {
-      const picked = [...resp.multiSet].sort((a, b) => a - b);
-      const target = [...q.answers].sort((a, b) => a - b);
-      return picked.length === target.length && picked.every((v, i) => v === target[i]);
-    }
-
-    if (q.type === "dual-fill") {
-      return resp.choice1 === q.answer1 && resp.choice2 === q.answer2;
-    }
-
-    if (q.type === "match") {
-      return q.matchAnswer.every((rightIdx, leftIdx) => resp.pairs[leftIdx] === rightIdx);
-    }
-
-    if (q.type === "group") {
-      for (let i = 0; i < q.items.length; i++) {
-        const gIdx = resp.placements[i];
-        if (typeof gIdx !== "number") return false;
-        if (!q.groups[gIdx].members.includes(q.items[i])) return false;
+  function evaluateQuestion(q, resp) {
+    if (!resp) return false;
+    switch (q.type) {
+      case "single":
+      case "image-single":
+      case "dropdown-blank":
+        return resp.choice === q.answer;
+      case "multi": {
+        if (!Array.isArray(resp.multiSet) || !resp.multiSet.length) return false;
+        const picked = [...resp.multiSet].sort((a, b) => a - b);
+        const target = [...q.answers].sort((a, b) => a - b);
+        return picked.length === target.length && picked.every((v, i) => v === target[i]);
       }
-      return true;
-    }
-
-    if (q.type === "order") {
-      const built = resp.orderIndices.map((ti) => q.tiles[ti]);
-      return built.length === q.answerOrder.length && built.every((val, i) => val === q.answerOrder[i]);
-    }
-
-    return false;
-  }
-
-  function formatCorrectSummary(q, style) {
-    if (q.type === "image-single") {
-      const item = q.imageOptions[q.answer];
-      return `Đáp án ${LETTERS[q.answer]} (${item.alt})`;
-    }
-    if (style === "mcq") {
-      const opts = getMcqOptions(q);
-      const ans = getMcqAnswerIndex(q);
-      return opts ? `${LETTERS[ans]}. ${opts[ans]}` : "";
-    }
-    if (q.type === "single" || q.type === "fill") {
-      const opts = q.options;
-      return `${LETTERS[q.answer]}. ${opts[q.answer]}`;
-    }
-    if (q.type === "multi") {
-      return q.answers.map((i) => `${LETTERS[i]}. ${q.options[i]}`).join(" và ");
-    }
-    if (q.type === "dual-fill") {
-      return `Ô 1: "${q.options1[q.answer1]}" → Ô 2: "${q.options2[q.answer2]}"`;
-    }
-    if (q.type === "match") {
-      return q.mcq ? q.mcq.options[q.mcq.answer] : "";
-    }
-    if (q.type === "group") {
-      return q.groups.map((g) => `${g.title}: ${g.members.join(", ")}`).join(" | ");
-    }
-    if (q.type === "order") {
-      if (q.orderKind === "spell" && q.wordBreakAt) {
-        return (
-          q.answerOrder.slice(0, q.wordBreakAt).join("") +
-          " " +
-          q.answerOrder.slice(q.wordBreakAt).join("")
-        );
+      case "input-blank": {
+        const val = String(resp.text ?? "").trim().toLowerCase();
+        return val.length > 0 && val === String(q.correctText).trim().toLowerCase();
       }
-      return q.answerOrder.join(q.orderKind === "letters-alpha" ? " → " : " ");
-    }
-    return "";
-  }
-
-  function formatUserSummary(q, resp, style) {
-    if (!isQuestionAnswered(q, resp, style)) return "Chưa trả lời";
-    if (q.type === "image-single") {
-      const item = q.imageOptions[resp.choice];
-      return item ? `Đáp án ${LETTERS[resp.choice]} (${item.alt})` : "Chưa trả lời";
-    }
-    if (style === "mcq") {
-      const opts = getMcqOptions(q);
-      return opts && opts[resp.choice] !== undefined ? `${LETTERS[resp.choice]}. ${opts[resp.choice]}` : "Chưa trả lời";
-    }
-    if (q.type === "single" || q.type === "fill") {
-      const opts = q.options;
-      return `${LETTERS[resp.choice]}. ${opts[resp.choice]}`;
-    }
-    if (q.type === "multi") {
-      return resp.multiSet.map((i) => `${LETTERS[i]}. ${q.options[i]}`).join(", ");
-    }
-    if (q.type === "dual-fill") {
-      return `Ô 1: "${q.options1[resp.choice1]}" → Ô 2: "${q.options2[resp.choice2]}"`;
-    }
-    if (q.type === "match") {
-      return q.leftItems
-        .map((L, li) => {
-          const R = q.rightItems[resp.pairs[li]];
-          const lName = L.label || L.text;
-          const rName = R ? R.label || R.text : "?";
-          return `${lName} ↔ ${rName}`;
-        })
-        .join(" | ");
-    }
-    if (q.type === "group") {
-      return q.groups
-        .map((g, gi) => {
-          const picked = q.items.filter((_, idx) => resp.placements[idx] === gi);
-          return `${g.title}: ${picked.join(", ") || "(trống)"}`;
-        })
-        .join(" | ");
-    }
-    if (q.type === "order") {
-      const built = resp.orderIndices.map((ti) => q.tiles[ti]);
-      if (q.orderKind === "spell" && q.wordBreakAt) {
-        return built.slice(0, q.wordBreakAt).join("") + " " + built.slice(q.wordBreakAt).join("");
+      case "dual-dropdown":
+        return resp.choice1 === q.answer1 && resp.choice2 === q.answer2;
+      case "match":
+        if (!resp.pairs || Object.keys(resp.pairs).length !== q.leftItems.length) return false;
+        return q.matchAnswer.every((rightIdx, leftIdx) => resp.pairs[leftIdx] === rightIdx);
+      case "group":
+        if (!resp.placements || Object.keys(resp.placements).length !== q.items.length) return false;
+        for (let i = 0; i < q.items.length; i++) {
+          const gIdx = resp.placements[i];
+          if (typeof gIdx !== "number") return false;
+          if (!q.groups[gIdx].members.includes(q.items[i])) return false;
+        }
+        return true;
+      case "order": {
+        const indices = Array.isArray(resp.orderIndices)
+          ? resp.orderIndices
+          : q.tiles.map((_, idx) => idx);
+        if (!resp.touched) return false;
+        const built = indices.map((ti) => q.tiles[ti]);
+        return built.length === q.answerOrder.length && built.every((val, i) => val === q.answerOrder[i]);
       }
-      return built.join(q.orderKind === "letters-alpha" ? " → " : " ");
+      default:
+        return false;
     }
-    return "Đã trả lời";
   }
 
-  // ---------------- HOME SCREEN RENDERING ----------------
+  function formatCorrectSummary(q) {
+    switch (q.type) {
+      case "single":
+        return `${LETTERS[q.answer]}. ${q.options[q.answer]}`;
+      case "image-single":
+        return `${LETTERS[q.answer]} (${q.imageOptions[q.answer].alt})`;
+      case "multi":
+        return q.answers.map((i) => `${LETTERS[i]}. ${q.options[i]}`).join(" và ");
+      case "input-blank":
+        return `"${q.correctText}"`;
+      case "dropdown-blank":
+        return `"${q.options[q.answer]}"`;
+      case "dual-dropdown":
+        return `Ô 1: "${q.options1[q.answer1]}" → Ô 2: "${q.options2[q.answer2]}"`;
+      case "match":
+        return q.leftItems
+          .map((L, li) => {
+            const R = q.rightItems[q.matchAnswer[li]];
+            return `${L.label || L.text} ↔ ${R.label || R.text}`;
+          })
+          .join(" | ");
+      case "group":
+        return q.groups.map((g) => `${g.title}: ${g.members.join(", ")}`).join(" | ");
+      case "order":
+        if (q.orderKind === "spell" && q.wordBreakAt) {
+          return (
+            q.answerOrder.slice(0, q.wordBreakAt).join("") +
+            " " +
+            q.answerOrder.slice(q.wordBreakAt).join("")
+          );
+        }
+        return q.answerOrder.join(q.orderKind === "letters-alpha" ? " → " : " ");
+      default:
+        return "";
+    }
+  }
+
+  function formatUserSummary(q, resp) {
+    if (!isQuestionAnswered(q, resp)) return "Chưa trả lời";
+    switch (q.type) {
+      case "single":
+        return `${LETTERS[resp.choice]}. ${q.options[resp.choice]}`;
+      case "image-single":
+        return `${LETTERS[resp.choice]} (${q.imageOptions[resp.choice].alt})`;
+      case "multi":
+        return resp.multiSet.map((i) => `${LETTERS[i]}. ${q.options[i]}`).join(", ");
+      case "input-blank":
+        return `"${resp.text.trim()}"`;
+      case "dropdown-blank":
+        return `"${q.options[resp.choice]}"`;
+      case "dual-dropdown":
+        return `Ô 1: "${q.options1[resp.choice1]}" → Ô 2: "${q.options2[resp.choice2]}"`;
+      case "match":
+        return q.leftItems
+          .map((L, li) => {
+            const R = q.rightItems[resp.pairs[li]];
+            return `${L.label || L.text} ↔ ${R ? R.label || R.text : "?"}`;
+          })
+          .join(" | ");
+      case "group":
+        return q.groups
+          .map((g, gi) => {
+            const picked = q.items.filter((_, idx) => resp.placements[idx] === gi);
+            return `${g.title}: ${picked.join(", ") || "(trống)"}`;
+          })
+          .join(" | ");
+      case "order": {
+        const built = resp.orderIndices.map((ti) => q.tiles[ti]);
+        if (q.orderKind === "spell" && q.wordBreakAt) {
+          return built.slice(0, q.wordBreakAt).join("") + " " + built.slice(q.wordBreakAt).join("");
+        }
+        return built.join(q.orderKind === "letters-alpha" ? " → " : " ");
+      }
+      default:
+        return "Đã trả lời";
+    }
+  }
+
+  // ---------------- TRANG CHỦ ----------------
   function renderHomeScreen() {
     stopSpeaking();
     clearInterval(state.timerId);
@@ -395,7 +331,6 @@
 
     $("student-name-input").value = state.studentName;
     updateUtilityButtons();
-    updateStyleButtons();
     renderTopicCards();
     renderQuestionBrowser();
     renderWrongCardInfo();
@@ -406,11 +341,6 @@
     const soundBtn = $("toggle-sound");
     soundBtn.textContent = `🔔 Hiệu ứng âm thanh: ${state.soundOn ? "Bật" : "Tắt"}`;
     soundBtn.classList.toggle("active", state.soundOn);
-  }
-
-  function updateStyleButtons() {
-    $("style-mcq-btn").classList.toggle("selected", state.style === "mcq");
-    $("style-interactive-btn").classList.toggle("selected", state.style === "interactive");
   }
 
   function getWrongQuestions() {
@@ -424,7 +354,7 @@
 
     if (wrongList.length > 0) {
       $("wrong-count-tag").textContent = `🔥 Có ${wrongList.length} câu cần ôn lại`;
-      $("wrong-card-desc").textContent = `Bé đang có ${wrongList.length} câu làm chưa đúng ở các lần trước. Bấm vào đây để luyện lại cho thật nhớ nhé!`;
+      $("wrong-card-desc").textContent = `Bé đang có ${wrongList.length} câu làm chưa đúng ở các lần trước. Bấm vào đây để luyện lại nhé!`;
     } else {
       $("wrong-count-tag").textContent = "🌟 Chưa có câu sai nào";
       $("wrong-card-desc").textContent = "Khi bé làm sai câu nào, hệ thống sẽ tự lưu vào đây để bé ôn lại thật dễ dàng.";
@@ -494,7 +424,7 @@
         const cls = st === "correct" ? "solved-ok" : st === "wrong" ? "solved-wrong" : "";
         const icon = st === "correct" ? "✅" : st === "wrong" ? "❌" : `C.${q.slot}`;
         return `
-          <button class="q-list-item ${cls}" type="button" data-jump-qid="${q.id}" data-idx="${idxInFiltered}">
+          <button class="q-list-item ${cls}" type="button" data-idx="${idxInFiltered}">
             <div class="q-list-num">${icon}</div>
             <div class="q-list-body">
               <div class="q-list-label">${escapeHtml(q.label)} • Trang ${q.page}</div>
@@ -505,7 +435,7 @@
       })
       .join("");
 
-    listEl.querySelectorAll("[data-jump-qid]").forEach((btn) => {
+    listEl.querySelectorAll("[data-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-idx")) || 0;
         const catObj = window.TOPIC_CATEGORIES.find((c) => c.id === state.browserFilter);
@@ -525,11 +455,11 @@
   function renderHistory() {
     const box = $("history-container");
     if (!state.history.length) {
-      box.innerHTML = `<div style="color:#6b533b; font-weight:700; font-size:0.92rem; padding:8px 4px;">Chưa có lượt nộp bài nào. Bé hãy bấm <b>"Thi Thử Chuẩn Vòng Cấp Trường"</b> để ghi danh lên Bảng Vàng nhé!</div>`;
+      box.innerHTML = `<div style="color:#6b533b; font-weight:700; font-size:0.92rem; padding:8px 4px;">Chưa có lượt nộp bài nào. Bé hãy vào <b>"Thi Chuẩn Cấp Trường (30 Câu)"</b> hoặc <b>"Thi Tổng Hợp (50 Câu)"</b> để ghi danh lên Bảng Vàng nhé!</div>`;
       return;
     }
     box.innerHTML = state.history
-      .slice(0, 8)
+      .slice(0, 10)
       .map(
         (h) => `
         <div class="history-row">
@@ -548,20 +478,40 @@
       .join("");
   }
 
-  // ---------------- STARTING A QUIZ SESSION ----------------
+  // ---------------- SINH ĐỀ 30 CÂU & ĐỀ 50 CÂU ----------------
+  function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
   function generateOfficial30Questions() {
     const chosen = [];
     for (let slot = 1; slot <= 30; slot++) {
       const pool = window.QUESTIONS.filter((q) => q.slot === slot);
       if (pool.length > 0) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        chosen.push(pick);
+        chosen.push(pool[Math.floor(Math.random() * pool.length)]);
       }
     }
     return chosen;
   }
 
-  function startSession({ title, questions, isPractice, startIndex = 0 }) {
+  function generateExam50Questions() {
+    // Bước 1: Đảm bảo có đủ 1 câu ở mỗi vị trí từ Câu 1 -> Câu 30 (30 câu gốc)
+    const base30 = generateOfficial30Questions();
+    const pickedIds = new Set(base30.map((q) => q.id));
+    // Bước 2: Lấy ngẫu nhiên thêm 20 câu không trùng từ phần còn lại của bộ đề PDF
+    const remaining = shuffleArray(window.QUESTIONS.filter((q) => !pickedIds.has(q.id)));
+    const extra20 = remaining.slice(0, Math.max(0, 50 - base30.length));
+    // Sắp xếp mượt theo thứ tự slot 1 -> 30 giống bố cục đề thi thật
+    const all50 = [...base30, ...extra20].sort((a, b) => a.slot - b.slot || a.page - b.page);
+    return all50;
+  }
+
+  function startSession({ title, questions, isPractice, durationMinutes = 30, startIndex = 0 }) {
     if (!questions || !questions.length) return;
     playTone("tap");
     state.sessionTitle = title;
@@ -572,9 +522,12 @@
     state.checkedMap = {};
     state.flaggedMap = {};
     state.activeMatchLeft = null;
+    state.activeMatchRight = null;
     state.activeGroupItem = null;
+    state.activeOrderPos = null;
+    state.openDropdownKey = null;
     state.startTimeMs = Date.now();
-    state.remainingSec = window.EXAM_META.durationMinutes * 60;
+    state.remainingSec = durationMinutes * 60;
     state.elapsedSec = 0;
 
     $("home-screen").classList.add("hidden");
@@ -615,26 +568,26 @@
     }
   }
 
-  // ---------------- QUESTION RENDERING ----------------
+  // ---------------- HIỂN THỊ CÂU HỎI Y HỆT BỘ ĐỀ PDF ----------------
   function renderCurrentQuestion() {
     const q = state.questions[state.currentIndex];
     if (!q) return;
 
     state.activeMatchLeft = null;
+    state.activeMatchRight = null;
     state.activeGroupItem = null;
+    state.activeOrderPos = null;
+    state.openDropdownKey = null;
 
     const total = state.questions.length;
     const idx1 = state.currentIndex + 1;
 
     $("quiz-progress-pill").textContent = `Câu ${idx1} / ${total}`;
-    const answeredCount = state.questions.filter((item) =>
-      isQuestionAnswered(item, state.responses[item.id], state.style)
-    ).length;
-    $("btn-open-drawer").textContent = `📋 Câu (${answeredCount}/${total})`;
+    updateDrawerCountOnly();
     $("quiz-progress-fill").style.width = `${Math.round((idx1 / total) * 100)}%`;
 
-    $("q-number-badge").textContent = state.isPractice ? `${q.label} (${idx1}/${total})` : `Câu hỏi ${idx1}`;
-    $("q-source-badge").textContent = `${window.EXAM_META.pointsPerQuestion} điểm`;
+    // Tiêu đề "Câu hỏi X" chuẩn đề thi PDF
+    $("q-number-title").textContent = `Câu hỏi ${idx1}`;
 
     const flagBtn = $("btn-flag-question");
     const isFlagged = !!state.flaggedMap[q.id];
@@ -643,23 +596,6 @@
 
     $("q-prompt-text").textContent = q.prompt;
 
-    // Hint box
-    const hintBox = $("q-hint-box");
-    let hintText = "";
-    if (state.style === "interactive") {
-      if (q.type === "multi") hintText = q.hint || "Bé hãy chạm chọn 2 đáp án đúng nhé!";
-      else if (q.type === "match") hintText = "👆 Chạm 1 ô bên trái rồi chạm 1 ô bên phải để nối thành cặp đúng!";
-      else if (q.type === "group") hintText = "👆 Chạm chọn từ ở khung trên rồi chạm vào khung Nhóm bên dưới để xếp vào nhóm!";
-      else if (q.type === "order") hintText = "👆 Chạm lần lượt từng thẻ bên dưới theo đúng thứ tự (chạm thẻ ở khung trên nếu muốn bỏ ra)!";
-    }
-    if (hintText) {
-      hintBox.textContent = hintText;
-      hintBox.classList.remove("hidden");
-    } else {
-      hintBox.classList.add("hidden");
-    }
-
-    // Main illustration image (avoid stale flash while switching questions)
     const imgWrap = $("q-image-wrap");
     const mainImg = $("q-main-image");
     if (q.image) {
@@ -681,7 +617,6 @@
     renderAnswerArea(q);
     renderPracticeControls(q);
 
-    // Bottom navigation buttons
     $("btn-prev-q").disabled = state.currentIndex === 0;
     const nextBtn = $("btn-next-q");
     if (state.currentIndex === total - 1) {
@@ -694,7 +629,7 @@
       nextBtn.classList.remove("finish-btn");
     }
 
-    // Chỉ dừng âm thanh câu cũ khi chuyển câu, KHÔNG tự động đọc — chỉ đọc khi bé bấm nút cái loa 🔊
+    // Chỉ dừng âm thanh cũ, tuyệt đối KHÔNG tự đọc khi chuyển câu
     stopSpeaking();
   }
 
@@ -703,95 +638,64 @@
     const resp = state.responses[q.id] || {};
     const isChecked = state.isPractice && !!state.checkedMap[q.id];
 
-    // 1. Image Options (Câu 4) - identical in both modes
-    if (q.type === "image-single") {
+    // 1. TRẮC NGHIỆM NÚT TRÒN 4 ĐÁP ÁN (Câu 1, 2, 5, 6, 7 - Trang 2..4, 8..10)
+    if (q.type === "single") {
+      const longOpts = q.options.some((s) => s.length > 18);
       area.innerHTML = `
-        <div class="image-options-grid">
-          ${q.imageOptions
+        <div class="pdf-choices-grid ${longOpts ? "long-options" : ""}">
+          ${q.options
             .map((opt, idx) => {
               let cls = resp.choice === idx ? "selected" : "";
               if (isChecked) {
-                if (idx === q.answer) cls += " correct";
-                else if (resp.choice === idx) cls += " wrong";
+                if (idx === q.answer) cls += " correct-mark";
+                else if (resp.choice === idx) cls += " wrong-mark";
               }
               return `
-                <button class="image-option-btn ${cls}" type="button" data-single-idx="${idx}">
-                  <img src="${escapeHtml(opt.img)}" alt="${escapeHtml(opt.alt)}" />
-                  <span class="option-letter">${LETTERS[idx]}</span>
+                <button class="pdf-choice-row ${cls}" type="button" data-radio-idx="${idx}">
+                  <span class="pdf-radio-circle"></span>
+                  <span class="pdf-choice-text">${LETTERS[idx]}. ${escapeHtml(opt)}</span>
                 </button>
               `;
             })
             .join("")}
         </div>
       `;
-      bindSingleChoiceEvents(area, q);
+      area.querySelectorAll("[data-radio-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.responses[q.id] = { choice: Number(btn.getAttribute("data-radio-idx")) };
+          onDirectSingleAnswer(q);
+        });
+      });
       return;
     }
 
-    // 2. Fill-in-the-blank single slot (Câu 8-12, 24-27, 29-30)
-    if (q.type === "fill") {
-      const opts = state.style === "mcq" ? q.mcqOptions || q.options : q.options;
-      const chosenWord = typeof resp.choice === "number" ? opts[resp.choice] : "___";
-      const slotCls = `blank-slot ${q.noSpaceAroundBlank ? "tight" : ""} ${
-        typeof resp.choice === "number" ? "" : "empty"
-      }`;
-      const wordBankHtml = q.wordBankHint
-        ? `<div style="font-size:1.1rem; color:#92400e; margin-bottom:6px;">${escapeHtml(q.wordBankHint)}</div>`
-        : "";
-      area.innerHTML = `
-        <div class="fill-sentence-box">
-          ${wordBankHtml}
-          <span>${escapeHtml(q.beforeBlank || "")}</span><span class="${slotCls}">${escapeHtml(chosenWord)}</span><span>${escapeHtml(q.afterBlank || "")}</span>
-        </div>
-        ${renderStandardOptionsHtml(opts, resp.choice, isChecked, q.answer)}
-      `;
-      bindSingleChoiceEvents(area, q);
-      return;
-    }
-
-    // 3. Standard single MCQ OR converted MCQ mode for multi/dual-fill/match/group/order
-    if (q.type === "single" || state.style === "mcq") {
-      const opts = getMcqOptions(q);
-      const ansIdx = getMcqAnswerIndex(q);
-      const refHtml = q.type !== "single" ? renderMcqReferenceHtml(q) : "";
-      const longText = opts.some((t) => String(t).length > 22);
-      area.innerHTML = `
-        ${refHtml}
-        ${renderStandardOptionsHtml(opts, resp.choice, isChecked, ansIdx, longText)}
-      `;
-      bindSingleChoiceEvents(area, q);
-      return;
-    }
-
-    // ---------------- INTERACTIVE EXAM MODE TYPES ----------------
-
-    // 4. Multi-choice checkboxes (Câu 3)
+    // 2. TRẮC NGHIỆM Ô VUÔNG NHIỀU ĐÁP ÁN - ĐÚNG 5 ĐÁP ÁN A, B, C, D, E (Câu 3 - Trang 5)
     if (q.type === "multi") {
       const set = Array.isArray(resp.multiSet) ? resp.multiSet : [];
       area.innerHTML = `
-        <div class="options-grid">
+        <div class="pdf-choices-grid">
           ${q.options
             .map((opt, idx) => {
               const picked = set.includes(idx);
               let cls = picked ? "selected" : "";
               if (isChecked) {
-                if (q.answers.includes(idx)) cls += " correct";
-                else if (picked) cls += " wrong";
+                if (q.answers.includes(idx)) cls += " correct-mark";
+                else if (picked) cls += " wrong-mark";
               }
               return `
-                <button class="option-btn ${cls}" type="button" data-multi-idx="${idx}">
-                  <span class="option-letter">${picked ? "✓" : LETTERS[idx]}</span>
-                  <span>${escapeHtml(opt)}</span>
+                <button class="pdf-choice-row ${cls}" type="button" data-check-idx="${idx}">
+                  <span class="pdf-checkbox-box">${picked ? "✓" : ""}</span>
+                  <span class="pdf-choice-text">${LETTERS[idx]}. ${escapeHtml(opt)}</span>
                 </button>
               `;
             })
             .join("")}
         </div>
       `;
-      area.querySelectorAll("[data-multi-idx]").forEach((btn) => {
+      area.querySelectorAll("[data-check-idx]").forEach((btn) => {
         btn.addEventListener("click", () => {
           playTone("tap");
-          const idx = Number(btn.getAttribute("data-multi-idx"));
+          const idx = Number(btn.getAttribute("data-check-idx"));
           const cur = state.responses[q.id]?.multiSet ? [...state.responses[q.id].multiSet] : [];
           const pos = cur.indexOf(idx);
           if (pos >= 0) cur.splice(pos, 1);
@@ -806,80 +710,89 @@
       return;
     }
 
-    // 5. Dual-fill (Câu 28a, 28b)
-    if (q.type === "dual-fill") {
-      const w1 = typeof resp.choice1 === "number" ? q.options1[resp.choice1] : "Chọn ô 1";
-      const w2 = typeof resp.choice2 === "number" ? q.options2[resp.choice2] : "Chọn ô 2";
+    // 3. TRẮC NGHIỆM 4 HÌNH ẢNH NÚT TRÒN (Câu 4 - Trang 6, 7)
+    if (q.type === "image-single") {
       area.innerHTML = `
-        <div class="fill-sentence-box">
-          <span>${escapeHtml(q.part1)}</span>
-          <span class="blank-slot ${typeof resp.choice1 === "number" ? "" : "empty"}">${escapeHtml(w1)}</span>
-          <span>${escapeHtml(q.part2)}</span>
-          <span class="blank-slot ${typeof resp.choice2 === "number" ? "" : "empty"}">${escapeHtml(w2)}</span>
-          <span>${escapeHtml(q.part3)}</span>
+        <div class="pdf-image-choices-grid">
+          ${q.imageOptions
+            .map((opt, idx) => {
+              const cls = resp.choice === idx ? "selected" : "";
+              return `
+                <button class="pdf-image-choice-item ${cls}" type="button" data-img-radio="${idx}">
+                  <span class="pdf-image-choice-label">
+                    <span class="pdf-radio-circle"></span>
+                    <span>${LETTERS[idx]}.</span>
+                  </span>
+                  <img class="pdf-image-choice-pic" src="${escapeHtml(opt.img)}" alt="${escapeHtml(opt.alt)}" />
+                </button>
+              `;
+            })
+            .join("")}
         </div>
+      `;
+      area.querySelectorAll("[data-img-radio]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.responses[q.id] = { choice: Number(btn.getAttribute("data-img-radio")) };
+          onDirectSingleAnswer(q);
+        });
+      });
+      return;
+    }
 
-        <div class="dual-fill-group">
-          <div class="dual-fill-title">1️⃣ Chạm chọn từ viết sai chính tả trong hình:</div>
-          <div class="options-grid">
-            ${q.options1
-              .map((opt, idx) => {
-                let cls = resp.choice1 === idx ? "selected" : "";
-                if (isChecked) {
-                  if (idx === q.answer1) cls += " correct";
-                  else if (resp.choice1 === idx) cls += " wrong";
-                }
-                return `
-                  <button class="option-btn ${cls}" type="button" data-dual1="${idx}">
-                    <span class="option-letter">${LETTERS[idx]}</span>
-                    <span>${escapeHtml(opt)}</span>
-                  </button>
-                `;
-              })
-              .join("")}
-          </div>
-        </div>
+    // 4. Ô CHỮ NHẬT TRỐNG ĐIỀN TRỰC TIẾP TRONG CÂU (Câu 8..12 - Trang 11..16)
+    if (q.type === "input-blank") {
+      const curVal = resp.text ?? "";
+      const wordBankHtml = q.wordBank
+        ? `<div class="pdf-wordbank-line">(${q.wordBank
+            .map(
+              (w) =>
+                `<span class="pdf-wordbank-token" data-wb-word="${escapeHtml(w)}">${escapeHtml(w)}</span>`
+            )
+            .join(", ")})</div>`
+        : "";
 
-        <div class="dual-fill-group">
-          <div class="dual-fill-title">2️⃣ Chạm chọn từ sửa lại cho đúng:</div>
-          <div class="options-grid">
-            ${q.options2
-              .map((opt, idx) => {
-                let cls = resp.choice2 === idx ? "selected" : "";
-                if (isChecked) {
-                  if (idx === q.answer2) cls += " correct";
-                  else if (resp.choice2 === idx) cls += " wrong";
-                }
-                return `
-                  <button class="option-btn ${cls}" type="button" data-dual2="${idx}">
-                    <span class="option-letter">${LETTERS[idx]}</span>
-                    <span>${escapeHtml(opt)}</span>
-                  </button>
-                `;
-              })
-              .join("")}
-          </div>
+      area.innerHTML = `
+        ${wordBankHtml}
+        <div class="pdf-inline-sentence">
+          <span>${escapeHtml(q.beforeBlank || "")}</span>
+          <input
+            id="pdf-blank-input"
+            class="pdf-text-input ${q.noSpaceAroundBlank ? "tight" : ""}"
+            type="text"
+            inputmode="${q.inputNumeric ? "numeric" : "text"}"
+            maxlength="${q.maxLen || 12}"
+            value="${escapeHtml(curVal)}"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <span>${escapeHtml(q.afterBlank || "")}</span>
         </div>
       `;
 
-      area.querySelectorAll("[data-dual1]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          playTone("tap");
-          const cur = state.responses[q.id] || {};
-          state.responses[q.id] = { ...cur, choice1: Number(btn.getAttribute("data-dual1")) };
+      const inp = $("pdf-blank-input");
+      if (inp) {
+        inp.addEventListener("input", () => {
+          state.responses[q.id] = { text: inp.value };
           delete state.checkedMap[q.id];
-          renderAnswerArea(q);
           renderPracticeControls(q);
           updateDrawerCountOnly();
         });
-      });
-      area.querySelectorAll("[data-dual2]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && state.isPractice && inp.value.trim().length > 0) {
+            triggerPracticeCheck(q);
+          }
+        });
+      }
+
+      area.querySelectorAll("[data-wb-word]").forEach((tok) => {
+        tok.addEventListener("click", () => {
           playTone("tap");
-          const cur = state.responses[q.id] || {};
-          state.responses[q.id] = { ...cur, choice2: Number(btn.getAttribute("data-dual2")) };
+          const w = tok.getAttribute("data-wb-word");
+          state.responses[q.id] = { text: w };
           delete state.checkedMap[q.id];
-          renderAnswerArea(q);
+          if (inp) inp.value = w;
           renderPracticeControls(q);
           updateDrawerCountOnly();
         });
@@ -887,403 +800,461 @@
       return;
     }
 
-    // 6. Matching pairs (Câu 13-16)
+    // 5. Ô CHỌN MŨI TÊN CHỈ XUỐNG [ Chọn đáp án | v ] (Câu 24..27, 29..30 - Trang 34..38, 41..42)
+    if (q.type === "dropdown-blank") {
+      area.innerHTML = `
+        <div class="pdf-inline-sentence">
+          <span>${escapeHtml(q.beforeBlank || "")}</span>
+          ${renderDropdownHtml("dd1", q.options, resp.choice)}
+          <span>${escapeHtml(q.afterBlank || "")}</span>
+        </div>
+      `;
+      bindDropdownEvents(area, "dd1", (pickedIdx) => {
+        state.responses[q.id] = { choice: pickedIdx };
+        state.openDropdownKey = null;
+        onDirectSingleAnswer(q);
+      });
+      return;
+    }
+
+    // 6. HAI Ô CHỌN MŨI TÊN CHỈ XUỐNG TRONG CÙNG 1 CÂU (Câu 28 - Trang 39, 40)
+    if (q.type === "dual-dropdown") {
+      area.innerHTML = `
+        <div class="pdf-inline-sentence">
+          <span>${escapeHtml(q.part1)}</span>
+          ${renderDropdownHtml("dd1", q.options1, resp.choice1)}
+          <span>${escapeHtml(q.part2)}</span>
+          ${renderDropdownHtml("dd2", q.options2, resp.choice2)}
+          <span>${escapeHtml(q.part3)}</span>
+        </div>
+      `;
+      bindDropdownEvents(area, "dd1", (pickedIdx) => {
+        const cur = state.responses[q.id] || {};
+        state.responses[q.id] = { ...cur, choice1: pickedIdx };
+        state.openDropdownKey = null;
+        playTone("tap");
+        delete state.checkedMap[q.id];
+        renderAnswerArea(q);
+        renderPracticeControls(q);
+        updateDrawerCountOnly();
+      });
+      bindDropdownEvents(area, "dd2", (pickedIdx) => {
+        const cur = state.responses[q.id] || {};
+        state.responses[q.id] = { ...cur, choice2: pickedIdx };
+        state.openDropdownKey = null;
+        playTone("tap");
+        delete state.checkedMap[q.id];
+        renderAnswerArea(q);
+        renderPracticeControls(q);
+        updateDrawerCountOnly();
+      });
+      return;
+    }
+
+    // 7. GHÉP CẶP 2 CỘT THẺ XANH NGỌC + ĐƯỜNG NỐI (Câu 13..16 - Trang 17..23)
     if (q.type === "match") {
       const pairs = resp.pairs || {};
       const rightToLeft = {};
-      Object.keys(pairs).forEach((lKey) => {
-        rightToLeft[pairs[lKey]] = Number(lKey);
+      Object.keys(pairs).forEach((lk) => {
+        rightToLeft[pairs[lk]] = Number(lk);
       });
+      const textOnly = !q.leftItems.some((x) => x.img) && !q.rightItems.some((x) => x.img);
 
       area.innerHTML = `
-        <div class="match-board">
-          <div class="match-col">
+        <div class="pdf-match-wrap" id="match-board-wrap">
+          <div class="pdf-match-col" id="match-col-left">
             ${q.leftItems
               .map((item, li) => {
-                const pairedRight = pairs[li];
-                const hasPair = typeof pairedRight === "number";
-                const isPicking = state.activeMatchLeft === li;
-                const cls = isPicking ? "active-pick" : hasPair ? `pair-${li % 3}` : "";
+                const hasPair = typeof pairs[li] === "number";
+                const picking = state.activeMatchLeft === li;
+                const cls = `${textOnly ? "text-only-bar" : ""} ${picking ? "picking" : ""} ${
+                  hasPair ? `paired-${li % 3}` : ""
+                }`;
                 return `
-                  <button class="match-card ${cls}" type="button" data-match-left="${li}">
+                  <button class="pdf-match-bar ${cls}" type="button" draggable="true" data-m-left="${li}">
                     ${item.img ? `<img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.label || "")}" />` : ""}
                     ${item.text ? `<span>${escapeHtml(item.text)}</span>` : ""}
-                    ${hasPair ? `<span class="pair-badge">${li + 1}</span>` : ""}
+                    ${hasPair ? `<span class="match-dot-badge left-dot dot-${li % 3}">${li + 1}</span>` : ""}
                   </button>
                 `;
               })
               .join("")}
           </div>
-          <div class="match-col">
+
+          <svg class="pdf-match-svg" id="match-connector-svg"></svg>
+
+          <div class="pdf-match-col" id="match-col-right">
             ${q.rightItems
               .map((item, ri) => {
-                const pairedLeft = rightToLeft[ri];
-                const hasPair = typeof pairedLeft === "number";
-                const cls = hasPair ? `pair-${pairedLeft % 3}` : "";
+                const li = rightToLeft[ri];
+                const hasPair = typeof li === "number";
+                const picking = state.activeMatchRight === ri;
+                const cls = `${textOnly ? "text-only-bar" : ""} ${picking ? "picking" : ""} ${
+                  hasPair ? `paired-${li % 3}` : ""
+                }`;
                 return `
-                  <button class="match-card ${cls}" type="button" data-match-right="${ri}">
+                  <button class="pdf-match-bar ${cls}" type="button" data-m-right="${ri}">
                     ${item.img ? `<img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.label || "")}" />` : ""}
                     ${item.text ? `<span>${escapeHtml(item.text)}</span>` : ""}
-                    ${hasPair ? `<span class="pair-badge">${pairedLeft + 1}</span>` : ""}
+                    ${hasPair ? `<span class="match-dot-badge right-dot dot-${li % 3}">${li + 1}</span>` : ""}
                   </button>
                 `;
               })
               .join("")}
           </div>
         </div>
-        ${
-          Object.keys(pairs).length > 0
-            ? `<div style="text-align:center;"><button id="btn-reset-match" class="helper-reset-btn" type="button">🔄 Ghép lại từ đầu</button></div>`
-            : ""
-        }
+        <div class="pdf-subtle-tip">Chạm 1 ô bên trái và 1 ô bên phải (hoặc kéo thả) để ghép cặp tương ứng.</div>
       `;
 
-      area.querySelectorAll("[data-match-left]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          playTone("tap");
-          const li = Number(btn.getAttribute("data-match-left"));
-          state.activeMatchLeft = state.activeMatchLeft === li ? null : li;
-          renderAnswerArea(q);
+      const linkPair = (li, ri) => {
+        const curPairs = { ...(state.responses[q.id]?.pairs || {}) };
+        Object.keys(curPairs).forEach((k) => {
+          if (curPairs[k] === ri) delete curPairs[k];
         });
-      });
+        curPairs[li] = ri;
+        state.activeMatchLeft = null;
+        state.activeMatchRight = null;
+        state.responses[q.id] = { pairs: curPairs };
+        delete state.checkedMap[q.id];
+        playTone("tap");
+        renderAnswerArea(q);
+        renderPracticeControls(q);
+        updateDrawerCountOnly();
+      };
 
-      area.querySelectorAll("[data-match-right]").forEach((btn) => {
+      area.querySelectorAll("[data-m-left]").forEach((btn) => {
+        const li = Number(btn.getAttribute("data-m-left"));
         btn.addEventListener("click", () => {
-          playTone("tap");
-          const ri = Number(btn.getAttribute("data-match-right"));
-          const curPairs = { ...(state.responses[q.id]?.pairs || {}) };
-
-          // If user hasn't tapped a left card yet, auto-pick the first unpaired left card!
-          let targetLeft = state.activeMatchLeft;
-          if (targetLeft === null) {
-            for (let i = 0; i < q.leftItems.length; i++) {
-              if (curPairs[i] === undefined) {
-                targetLeft = i;
-                break;
-              }
-            }
+          if (state.activeMatchRight !== null) {
+            linkPair(li, state.activeMatchRight);
+          } else {
+            playTone("tap");
+            state.activeMatchLeft = state.activeMatchLeft === li ? null : li;
+            renderAnswerArea(q);
           }
-          if (targetLeft === null) return;
-
-          // Remove any existing link pointing to ri
-          Object.keys(curPairs).forEach((lk) => {
-            if (curPairs[lk] === ri) delete curPairs[lk];
-          });
-          curPairs[targetLeft] = ri;
-          state.activeMatchLeft = null;
-          state.responses[q.id] = { pairs: curPairs };
-          delete state.checkedMap[q.id];
-          renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
+        });
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", String(li));
         });
       });
 
-      const resetBtn = $("btn-reset-match");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          state.responses[q.id] = { pairs: {} };
-          state.activeMatchLeft = null;
-          delete state.checkedMap[q.id];
-          renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
+      area.querySelectorAll("[data-m-right]").forEach((btn) => {
+        const ri = Number(btn.getAttribute("data-m-right"));
+        btn.addEventListener("click", () => {
+          if (state.activeMatchLeft !== null) {
+            linkPair(state.activeMatchLeft, ri);
+          } else {
+            playTone("tap");
+            state.activeMatchRight = state.activeMatchRight === ri ? null : ri;
+            renderAnswerArea(q);
+          }
         });
-      }
+        btn.addEventListener("dragover", (e) => e.preventDefault());
+        btn.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const li = Number(e.dataTransfer.getData("text/plain"));
+          if (!Number.isNaN(li)) linkPair(li, ri);
+        });
+      });
+
+      requestAnimationFrame(() => drawMatchLines(pairs));
       return;
     }
 
-    // 7. Grouping into 2 buckets (Câu 17-20)
+    // 8. XẾP CÁC TIẾNG/TỪ/CÂU VÀO 2 KHUNG NHÓM (Câu 17..20 - Trang 24..29)
     if (q.type === "group") {
       const placements = resp.placements || {};
-      const unplacedIndices = q.items
-        .map((_, idx) => idx)
-        .filter((idx) => placements[idx] === undefined);
+      const unplaced = q.items.map((_, idx) => idx).filter((idx) => placements[idx] === undefined);
 
-      // Auto-select first unplaced item so child can even tap bucket directly with 1 tap!
-      if (state.activeGroupItem === null && unplacedIndices.length > 0) {
-        state.activeGroupItem = unplacedIndices[0];
+      if (state.activeGroupItem === null && unplaced.length > 0) {
+        state.activeGroupItem = unplaced[0];
       }
 
       area.innerHTML = `
-        <div class="group-pool">
-          <div class="group-pool-title">
-            ${
-              unplacedIndices.length > 0
-                ? "Từ đang chọn màu đỏ — Bé hãy chạm vào khung Nhóm thích hợp bên dưới:"
-                : "✅ Bé đã xếp hết các từ vào nhóm! (Chạm vào từ trong nhóm nếu muốn đổi lại)"
-            }
-          </div>
-          <div class="group-chips-wrap">
-            ${unplacedIndices
-              .map(
-                (idx) => `
-                <button class="group-chip ${state.activeGroupItem === idx ? "selected-chip" : ""}" type="button" data-pool-chip="${idx}">
-                  ${escapeHtml(q.items[idx])}
-                </button>
-              `
-              )
-              .join("")}
-          </div>
+        <div class="pdf-group-pool" id="pdf-pool-zone">
+          ${unplaced
+            .map(
+              (idx) => `
+              <button
+                class="pdf-word-tile ${state.activeGroupItem === idx ? "selected-word" : ""}"
+                type="button"
+                draggable="true"
+                data-pool-word="${idx}"
+              >${escapeHtml(q.items[idx])}</button>
+            `
+            )
+            .join("")}
         </div>
 
-        <div class="group-buckets">
+        <div class="pdf-group-boxes">
           ${q.groups
             .map((grp, gi) => {
-              const memberIndices = q.items
-                .map((_, idx) => idx)
-                .filter((idx) => placements[idx] === gi);
+              const placed = q.items.map((_, idx) => idx).filter((idx) => placements[idx] === gi);
               return `
-                <div class="group-bucket ${state.activeGroupItem !== null ? "ready-target" : ""}" data-bucket-idx="${gi}">
-                  <div class="bucket-header">${escapeHtml(grp.title)}</div>
-                  <div class="group-chips-wrap" style="justify-content:flex-start;">
-                    ${memberIndices
-                      .map(
-                        (idx) => `
-                        <button class="group-chip" type="button" data-placed-chip="${idx}" title="Chạm để đưa ra ngoài">
-                          ${escapeHtml(q.items[idx])} ✖
-                        </button>
-                      `
-                      )
-                      .join("")}
-                  </div>
+                <div class="pdf-group-box ${state.activeGroupItem !== null ? "target-ready" : ""}" data-group-box="${gi}">
+                  <span class="pdf-group-pill">${escapeHtml(grp.title)}</span>
+                  ${placed
+                    .map(
+                      (idx) => `
+                      <button class="pdf-word-tile" type="button" draggable="true" data-placed-word="${idx}">
+                        ${escapeHtml(q.items[idx])}
+                      </button>
+                    `
+                    )
+                    .join("")}
                 </div>
               `;
             })
             .join("")}
         </div>
+        <div class="pdf-subtle-tip">Chạm từ ở khung nét đứt rồi chạm vào khung nhóm bên dưới (hoặc kéo thả). Chạm lại từ trong nhóm nếu muốn đưa ra.</div>
       `;
 
-      area.querySelectorAll("[data-pool-chip]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          playTone("tap");
-          state.activeGroupItem = Number(btn.getAttribute("data-pool-chip"));
-          renderAnswerArea(q);
-        });
-      });
+      const assignToGroup = (wordIdx, groupIdx) => {
+        const cur = { ...(state.responses[q.id]?.placements || {}) };
+        if (groupIdx === null) delete cur[wordIdx];
+        else cur[wordIdx] = groupIdx;
+        state.activeGroupItem = null;
+        state.responses[q.id] = { placements: cur };
+        delete state.checkedMap[q.id];
+        playTone("tap");
+        renderAnswerArea(q);
+        renderPracticeControls(q);
+        updateDrawerCountOnly();
+      };
 
-      area.querySelectorAll("[data-placed-chip]").forEach((btn) => {
+      area.querySelectorAll("[data-pool-word]").forEach((btn) => {
+        const idx = Number(btn.getAttribute("data-pool-word"));
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           playTone("tap");
-          const idx = Number(btn.getAttribute("data-placed-chip"));
-          const cur = { ...(state.responses[q.id]?.placements || {}) };
-          delete cur[idx];
           state.activeGroupItem = idx;
-          state.responses[q.id] = { placements: cur };
-          delete state.checkedMap[q.id];
           renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
+        });
+        btn.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(idx)));
+      });
+
+      area.querySelectorAll("[data-placed-word]").forEach((btn) => {
+        const idx = Number(btn.getAttribute("data-placed-word"));
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          assignToGroup(idx, null);
+        });
+        btn.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(idx)));
+      });
+
+      area.querySelectorAll("[data-group-box]").forEach((box) => {
+        const gi = Number(box.getAttribute("data-group-box"));
+        box.addEventListener("click", () => {
+          if (state.activeGroupItem !== null) assignToGroup(state.activeGroupItem, gi);
+        });
+        box.addEventListener("dragover", (e) => e.preventDefault());
+        box.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const idx = Number(e.dataTransfer.getData("text/plain"));
+          if (!Number.isNaN(idx)) assignToGroup(idx, gi);
         });
       });
 
-      area.querySelectorAll("[data-bucket-idx]").forEach((bucket) => {
-        bucket.addEventListener("click", () => {
-          if (state.activeGroupItem === null) return;
-          playTone("tap");
-          const gi = Number(bucket.getAttribute("data-bucket-idx"));
-          const cur = { ...(state.responses[q.id]?.placements || {}) };
-          cur[state.activeGroupItem] = gi;
-          state.activeGroupItem = null;
-          state.responses[q.id] = { placements: cur };
-          delete state.checkedMap[q.id];
-          renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
+      const poolZone = $("pdf-pool-zone");
+      if (poolZone) {
+        poolZone.addEventListener("dragover", (e) => e.preventDefault());
+        poolZone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const idx = Number(e.dataTransfer.getData("text/plain"));
+          if (!Number.isNaN(idx)) assignToGroup(idx, null);
         });
-      });
+      }
       return;
     }
 
-    // 8. Ordering tiles (Câu 21-23)
+    // 9. SẮP XẾP CÁC THẺ TRỰC TIẾP TRONG KHUNG XANH NGỌC (Câu 21..23 - Trang 30..33)
     if (q.type === "order") {
-      const orderIndices = Array.isArray(resp.orderIndices) ? resp.orderIndices : [];
-      const placedHtml = [];
-      orderIndices.forEach((tileIdx, pos) => {
-        if (q.wordBreakAt && pos === q.wordBreakAt) {
-          placedHtml.push(`<span class="order-word-spacer" title="Khoảng cách từ"></span>`);
-        }
-        placedHtml.push(`
-          <button class="order-tile placed" type="button" data-remove-pos="${pos}">
-            ${escapeHtml(q.tiles[tileIdx])}
-          </button>
-        `);
-      });
+      const orderIndices = Array.isArray(resp.orderIndices)
+        ? resp.orderIndices
+        : q.tiles.map((_, idx) => idx);
 
       area.innerHTML = `
-        <div class="order-answer-zone">
-          ${
-            placedHtml.length > 0
-              ? placedHtml.join("")
-              : `<span style="color:#64748b; font-weight:700;">Chạm lần lượt vào các ô chữ bên dưới để xếp vào đây...</span>`
-          }
-        </div>
-        <div class="mcq-chip-pool">
-          ${q.tiles
-            .map((t, ti) => {
-              const used = orderIndices.includes(ti);
+        <div class="pdf-order-tray">
+          ${orderIndices
+            .map((tileIdx, pos) => {
+              const hasImg = q.tileImages && q.tileImages[tileIdx];
+              const isSelected = state.activeOrderPos === pos;
               return `
-                <button class="order-tile ${used ? "used" : ""}" type="button" data-pick-tile="${ti}">
-                  ${escapeHtml(t)}
+                <button
+                  class="pdf-order-card ${hasImg ? "image-bunny-card" : ""} ${
+                isSelected ? "active-swap" : ""
+              }"
+                  type="button"
+                  draggable="true"
+                  data-order-pos="${pos}"
+                >
+                  ${
+                    hasImg
+                      ? `<img src="${escapeHtml(q.tileImages[tileIdx])}" alt="${escapeHtml(q.tiles[tileIdx])}" />`
+                      : escapeHtml(q.tiles[tileIdx])
+                  }
                 </button>
               `;
             })
             .join("")}
         </div>
-        ${
-          orderIndices.length > 0
-            ? `<div style="text-align:center;"><button id="btn-reset-order" class="helper-reset-btn" type="button">🔄 Xếp lại từ đầu</button></div>`
-            : ""
-        }
+        <div class="pdf-subtle-tip">Chạm 2 thẻ để đổi chỗ cho nhau (hoặc kéo thả thẻ) theo đúng thứ tự từ trái sang phải.</div>
       `;
 
-      area.querySelectorAll("[data-pick-tile]").forEach((btn) => {
+      area.querySelectorAll("[data-order-pos]").forEach((btn) => {
+        const pos = Number(btn.getAttribute("data-order-pos"));
         btn.addEventListener("click", () => {
           playTone("tap");
-          const ti = Number(btn.getAttribute("data-pick-tile"));
-          const cur = [...(state.responses[q.id]?.orderIndices || [])];
-          if (!cur.includes(ti)) cur.push(ti);
-          state.responses[q.id] = { orderIndices: cur };
+          if (state.activeOrderPos === null) {
+            state.activeOrderPos = pos;
+            renderAnswerArea(q);
+          } else if (state.activeOrderPos === pos) {
+            state.activeOrderPos = null;
+            renderAnswerArea(q);
+          } else {
+            const nextOrder = [...orderIndices];
+            const from = state.activeOrderPos;
+            [nextOrder[from], nextOrder[pos]] = [nextOrder[pos], nextOrder[from]];
+            state.activeOrderPos = null;
+            state.responses[q.id] = { orderIndices: nextOrder, touched: true };
+            delete state.checkedMap[q.id];
+            renderAnswerArea(q);
+            renderPracticeControls(q);
+            updateDrawerCountOnly();
+          }
+        });
+
+        btn.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", String(pos));
+        });
+        btn.addEventListener("dragover", (e) => e.preventDefault());
+        btn.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const fromPos = Number(e.dataTransfer.getData("text/plain"));
+          if (Number.isNaN(fromPos) || fromPos === pos) return;
+          const nextOrder = [...orderIndices];
+          const [moved] = nextOrder.splice(fromPos, 1);
+          nextOrder.splice(pos, 0, moved);
+          state.activeOrderPos = null;
+          state.responses[q.id] = { orderIndices: nextOrder, touched: true };
           delete state.checkedMap[q.id];
+          playTone("tap");
           renderAnswerArea(q);
           renderPracticeControls(q);
           updateDrawerCountOnly();
         });
       });
-
-      area.querySelectorAll("[data-remove-pos]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          playTone("tap");
-          const pos = Number(btn.getAttribute("data-remove-pos"));
-          const cur = [...(state.responses[q.id]?.orderIndices || [])];
-          cur.splice(pos, 1);
-          state.responses[q.id] = { orderIndices: cur };
-          delete state.checkedMap[q.id];
-          renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
-        });
-      });
-
-      const resetBtn = $("btn-reset-order");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          state.responses[q.id] = { orderIndices: [] };
-          delete state.checkedMap[q.id];
-          renderAnswerArea(q);
-          renderPracticeControls(q);
-          updateDrawerCountOnly();
-        });
-      }
     }
   }
 
-  function renderStandardOptionsHtml(opts, selectedIdx, isChecked, correctIdx, singleColMobile) {
+  // Render component [ Chọn đáp án | v ] giống hệt Trang 34..42 của PDF
+  function renderDropdownHtml(ddKey, options, selectedIdx) {
+    const isOpen = state.openDropdownKey === ddKey;
+    const hasVal = typeof selectedIdx === "number" && options[selectedIdx] !== undefined;
+    const displayLabel = hasVal ? options[selectedIdx] : "Chọn đáp án";
+
     return `
-      <div class="options-grid ${singleColMobile ? "single-col-mobile" : ""}">
-        ${opts
-          .map((opt, idx) => {
-            let cls = selectedIdx === idx ? "selected" : "";
-            if (isChecked) {
-              if (idx === correctIdx) cls += " correct";
-              else if (selectedIdx === idx) cls += " wrong";
-            }
-            return `
-              <button class="option-btn ${cls}" type="button" data-single-idx="${idx}">
-                <span class="option-letter">${LETTERS[idx]}</span>
-                <span>${escapeHtml(opt)}</span>
-              </button>
-            `;
-          })
-          .join("")}
-      </div>
+      <span class="tn-dropdown ${isOpen ? "open" : ""}" data-dd-root="${ddKey}">
+        <button class="tn-dropdown-trigger ${hasVal ? "has-value" : ""}" type="button" data-dd-toggle="${ddKey}">
+          <span class="tn-dropdown-label">${escapeHtml(displayLabel)}</span>
+          <span class="tn-dropdown-arrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+        </button>
+        ${
+          isOpen
+            ? `<div class="tn-dropdown-menu">
+                ${options
+                  .map(
+                    (opt, idx) => `
+                    <button
+                      class="tn-dropdown-option ${selectedIdx === idx ? "active" : ""}"
+                      type="button"
+                      data-dd-pick="${ddKey}"
+                      data-dd-idx="${idx}"
+                    >${escapeHtml(opt)}</button>
+                  `
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
+      </span>
     `;
   }
 
-  function renderMcqReferenceHtml(q) {
-    if (q.type === "match") {
-      const hasLeftImg = q.leftItems.some((x) => x.img);
-      const hasRightImg = q.rightItems.some((x) => x.img);
-      if (!hasLeftImg && !hasRightImg) {
-        return `
-          <div class="mcq-reference-box">
-            <div class="mcq-chip-pool">
-              ${q.leftItems.map((x) => `<span class="mcq-word-chip">${escapeHtml(x.text)}</span>`).join("")}
-              <span style="align-self:center; font-weight:900; color:#a61b1b;">↔</span>
-              ${q.rightItems.map((x) => `<span class="mcq-word-chip">${escapeHtml(x.text)}</span>`).join("")}
-            </div>
-          </div>
-        `;
-      }
-      const cards = [];
-      q.leftItems.forEach((it) => {
-        if (it.img) {
-          cards.push(`
-            <div class="mcq-ref-card">
-              <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.label || "")}" />
-              <span class="mcq-ref-label">${escapeHtml(it.label || "")}</span>
-            </div>
-          `);
-        }
-      });
-      q.rightItems.forEach((it) => {
-        if (it.img) {
-          cards.push(`
-            <div class="mcq-ref-card">
-              <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.label || "")}" />
-              <span class="mcq-ref-label">${escapeHtml(it.label || "")}</span>
-            </div>
-          `);
-        }
-      });
-      return `<div class="mcq-reference-box"><div class="mcq-ref-grid">${cards.join("")}</div></div>`;
-    }
-
-    if (q.type === "group") {
-      return `
-        <div class="mcq-reference-box">
-          <div class="mcq-chip-pool">
-            ${q.items.map((w) => `<span class="mcq-word-chip">${escapeHtml(w)}</span>`).join("")}
-          </div>
-        </div>
-      `;
-    }
-
-    if (q.type === "order") {
-      return `
-        <div class="mcq-reference-box">
-          <div class="mcq-chip-pool">
-            ${q.tiles.map((t) => `<span class="mcq-word-chip" style="font-size:1.22rem; color:#a61b1b;">${escapeHtml(t)}</span>`).join("")}
-          </div>
-        </div>
-      `;
-    }
-
-    return "";
-  }
-
-  function bindSingleChoiceEvents(area, q) {
-    area.querySelectorAll("[data-single-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-single-idx"));
-        state.responses[q.id] = { choice: idx };
-
-        if (state.isPractice) {
-          state.checkedMap[q.id] = true;
-          const ok = evaluateQuestion(q, state.responses[q.id], state.style);
-          recordQuestionStatus(q.id, ok);
-          playTone(ok ? "correct" : "wrong");
-        } else {
-          playTone("tap");
-        }
-
+  function bindDropdownEvents(area, ddKey, onPick) {
+    const toggle = area.querySelector(`[data-dd-toggle="${ddKey}"]`);
+    if (toggle) {
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playTone("tap");
+        const q = state.questions[state.currentIndex];
+        state.openDropdownKey = state.openDropdownKey === ddKey ? null : ddKey;
         renderAnswerArea(q);
-        renderPracticeControls(q);
-        updateDrawerCountOnly();
+      });
+    }
+    area.querySelectorAll(`[data-dd-pick="${ddKey}"]`).forEach((optBtn) => {
+      optBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onPick(Number(optBtn.getAttribute("data-dd-idx")));
       });
     });
+  }
+
+  function drawMatchLines(pairs) {
+    const svg = $("match-connector-svg");
+    const leftCol = $("match-col-left");
+    const rightCol = $("match-col-right");
+    if (!svg || !leftCol || !rightCol) return;
+
+    const svgRect = svg.getBoundingClientRect();
+    const leftBars = leftCol.querySelectorAll("[data-m-left]");
+    const rightBars = rightCol.querySelectorAll("[data-m-right]");
+    const lines = [];
+
+    Object.keys(pairs).forEach((lk) => {
+      const li = Number(lk);
+      const ri = pairs[lk];
+      const lb = leftBars[li];
+      const rb = rightBars[ri];
+      if (!lb || !rb) return;
+      const lr = lb.getBoundingClientRect();
+      const rr = rb.getBoundingClientRect();
+      const y1 = lr.top + lr.height / 2 - svgRect.top;
+      const y2 = rr.top + rr.height / 2 - svgRect.top;
+      const color = PAIR_COLORS[li % PAIR_COLORS.length];
+      lines.push(
+        `<line x1="0" y1="${y1}" x2="${svgRect.width}" y2="${y2}" stroke="${color}" stroke-width="3" stroke-linecap="round" />`
+      );
+    });
+    svg.innerHTML = lines.join("");
+  }
+
+  function onDirectSingleAnswer(q) {
+    if (state.isPractice) {
+      state.checkedMap[q.id] = true;
+      const ok = evaluateQuestion(q, state.responses[q.id]);
+      recordQuestionStatus(q.id, ok);
+      playTone(ok ? "correct" : "wrong");
+    } else {
+      playTone("tap");
+    }
+    renderAnswerArea(q);
+    renderPracticeControls(q);
+    updateDrawerCountOnly();
+  }
+
+  function triggerPracticeCheck(q) {
+    state.checkedMap[q.id] = true;
+    const ok = evaluateQuestion(q, state.responses[q.id]);
+    recordQuestionStatus(q.id, ok);
+    playTone(ok ? "correct" : "wrong");
+    renderAnswerArea(q);
+    renderPracticeControls(q);
   }
 
   function recordQuestionStatus(qId, isCorrect) {
@@ -1295,34 +1266,34 @@
     const checkRow = $("practice-check-row");
     const fbBox = $("instant-feedback-box");
 
+    // Khi Thi 30 câu hoặc Thi 50 câu (isPractice = false): TUYỆT ĐỐI KHÔNG HIỆN ĐÁP ÁN TRƯỚC KHI NỘP BÀI
     if (!state.isPractice) {
       checkRow.classList.add("hidden");
       fbBox.classList.add("hidden");
       return;
     }
 
-    const isSingleTapType =
-      state.style === "mcq" || q.type === "single" || q.type === "image-single" || q.type === "fill";
+    const autoCheckTypes = ["single", "image-single", "dropdown-blank"];
     const resp = state.responses[q.id];
     const isChecked = !!state.checkedMap[q.id];
 
-    if (!isSingleTapType && isQuestionAnswered(q, resp, state.style) && !isChecked) {
+    if (!autoCheckTypes.includes(q.type) && isQuestionAnswered(q, resp) && !isChecked) {
       checkRow.classList.remove("hidden");
     } else {
       checkRow.classList.add("hidden");
     }
 
     if (isChecked) {
-      const ok = evaluateQuestion(q, resp, state.style);
+      const ok = evaluateQuestion(q, resp);
       fbBox.className = `feedback-box ${ok ? "ok" : "err"}`;
       fbBox.innerHTML = `
         <div class="feedback-title">${
-          ok ? "🎉 Giỏi lắm! Bé chọn chính xác rồi!" : "💡 Chưa đúng rồi, bé xem đáp án để nhớ nhé!"
+          ok ? "🎉 Giỏi lắm! Bé trả lời chính xác rồi!" : "💡 Chưa đúng rồi, bé xem đáp án để nhớ nhé!"
         }</div>
         ${
           !ok
             ? `<div style="font-weight:800; margin-bottom:4px;">👉 Đáp án đúng: ${escapeHtml(
-                formatCorrectSummary(q, state.style)
+                formatCorrectSummary(q)
               )}</div>`
             : ""
         }
@@ -1337,17 +1308,17 @@
   function updateDrawerCountOnly() {
     const total = state.questions.length;
     const answeredCount = state.questions.filter((item) =>
-      isQuestionAnswered(item, state.responses[item.id], state.style)
+      isQuestionAnswered(item, state.responses[item.id])
     ).length;
     $("btn-open-drawer").textContent = `📋 Câu (${answeredCount}/${total})`;
   }
 
-  // ---------------- DRAWER MODAL ----------------
+  // ---------------- BẢNG CHỌN NHANH CÂU HỎI ----------------
   function openDrawerModal() {
     const grid = $("drawer-grid");
     grid.innerHTML = state.questions
       .map((q, idx) => {
-        const ans = isQuestionAnswered(q, state.responses[q.id], state.style);
+        const ans = isQuestionAnswered(q, state.responses[q.id]);
         const cur = idx === state.currentIndex;
         const flg = !!state.flaggedMap[q.id];
         return `
@@ -1372,17 +1343,15 @@
     $("drawer-modal").classList.remove("hidden");
   }
 
-  // ---------------- SUBMIT & BẢNG VÀNG RESULTS ----------------
+  // ---------------- NỘP BÀI & CHẤM ĐIỂM BẢNG VÀNG ----------------
   function requestSubmitQuiz() {
     const total = state.questions.length;
-    const answered = state.questions.filter((q) =>
-      isQuestionAnswered(q, state.responses[q.id], state.style)
-    ).length;
+    const answered = state.questions.filter((q) => isQuestionAnswered(q, state.responses[q.id])).length;
     const unanswered = total - answered;
 
     if (unanswered > 0) {
       const ok = confirm(
-        `Bé còn ${unanswered} câu chưa chọn đáp án.\nBé có chắc chắn muốn nộp bài ngay không?`
+        `Bé còn ${unanswered} câu chưa hoàn thành.\nBé có chắc chắn muốn nộp bài ngay không?`
       );
       if (!ok) return;
     }
@@ -1411,7 +1380,7 @@
 
     const details = state.questions.map((q) => {
       const resp = state.responses[q.id];
-      const ok = evaluateQuestion(q, resp, state.style);
+      const ok = evaluateQuestion(q, resp);
       if (ok) correctCount++;
       else wrongQuestions.push(q);
       recordQuestionStatus(q.id, ok);
@@ -1420,9 +1389,9 @@
 
     const score = correctCount * pts;
     const rankTitle = getRankTitle(score, maxScore);
-    const passed = score >= Math.round(maxScore * (200 / 300));
+    const passThreshold = Math.round(maxScore * (200 / 300));
+    const passed = score >= passThreshold;
 
-    // Save history
     const now = new Date();
     const dateStr = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(
       2,
@@ -1445,6 +1414,7 @@
     state.lastResult = {
       score,
       maxScore,
+      passThreshold,
       correctCount,
       totalCount: state.questions.length,
       durationSec,
@@ -1480,8 +1450,8 @@
     $("res-correct-chip").textContent = `✅ Đúng: ${r.correctCount} / ${r.totalCount} câu`;
     $("res-time-chip").textContent = `⏱️ Thời gian: ${formatTime(r.durationSec)}`;
     $("res-status-chip").textContent = r.passed
-      ? "🎖️ Đạt chuẩn qua vòng (≥ 200/300)"
-      : "💪 Ôn thêm để đạt ≥ 200 điểm nhé!";
+      ? `🎖️ Đạt chuẩn qua vòng (≥ ${r.passThreshold}/${r.maxScore})`
+      : `💪 Ôn thêm để đạt ≥ ${r.passThreshold} điểm nhé!`;
 
     const retryBtn = $("btn-retry-wrong-now");
     if (r.wrongQuestions.length > 0) {
@@ -1515,7 +1485,7 @@
     }
 
     box.innerHTML = filtered
-      .map((d, i) => {
+      .map((d, idx) => {
         const q = d.q;
         return `
           <div class="review-item ${d.ok ? "is-correct" : "is-wrong"}">
@@ -1535,13 +1505,13 @@
             }
             <div style="font-size:0.93rem; font-weight:700; margin-bottom:4px;">
               👶 Bài làm của bé: <span style="color:${d.ok ? "#047857" : "#dc2626"};">${escapeHtml(
-          formatUserSummary(q, d.resp, state.style)
+          formatUserSummary(q, d.resp)
         )}</span>
             </div>
             ${
               !d.ok
                 ? `<div style="font-size:0.93rem; font-weight:800; color:#047857; margin-bottom:4px;">
-                    👉 Đáp án đúng: ${escapeHtml(formatCorrectSummary(q, state.style))}
+                    👉 Đáp án đúng: ${escapeHtml(formatCorrectSummary(q))}
                   </div>`
                 : ""
             }
@@ -1554,7 +1524,7 @@
       .join("");
   }
 
-  // ---------------- CONFETTI CELEBRATION ----------------
+  // ---------------- PHÁO GIẤY ----------------
   function launchConfetti() {
     const canvas = $("confetti-canvas");
     if (!canvas) return;
@@ -1591,9 +1561,8 @@
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.restore();
       });
-      if (frame < 150) {
-        requestAnimationFrame(tick);
-      } else {
+      if (frame < 150) requestAnimationFrame(tick);
+      else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         canvas.classList.add("hidden");
       }
@@ -1601,7 +1570,7 @@
     requestAnimationFrame(tick);
   }
 
-  // ---------------- IPAD / PHONE ONLINE 24/7 GUIDE MODAL ----------------
+  // ---------------- MODAL GỬI LINK ONLINE 24/7 ----------------
   function openIpadGuideModal() {
     const info = window.LAN_INFO || {};
     const onlineUrl =
@@ -1632,8 +1601,25 @@
     $("ipad-modal").classList.remove("hidden");
   }
 
-  // ---------------- EVENT BINDINGS ----------------
+  // ---------------- GẮN SỰ KIỆN ----------------
   function initEvents() {
+    document.addEventListener("click", () => {
+      if (state.openDropdownKey !== null) {
+        state.openDropdownKey = null;
+        const q = state.questions[state.currentIndex];
+        if (q && !$("quiz-screen").classList.contains("hidden")) {
+          renderAnswerArea(q);
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      const q = state.questions[state.currentIndex];
+      if (q && q.type === "match" && !$("quiz-screen").classList.contains("hidden")) {
+        drawMatchLines(state.responses[q.id]?.pairs || {});
+      }
+    });
+
     $("student-name-input").addEventListener("input", (e) => {
       state.studentName = e.target.value;
       localStorage.setItem(STORAGE_KEYS.name, state.studentName);
@@ -1649,28 +1635,27 @@
     $("btn-open-ipad-guide").addEventListener("click", openIpadGuideModal);
     $("btn-close-ipad-modal").addEventListener("click", () => $("ipad-modal").classList.add("hidden"));
 
-    $("style-mcq-btn").addEventListener("click", () => {
-      state.style = "mcq";
-      localStorage.setItem(STORAGE_KEYS.style, "mcq");
-      playTone("tap");
-      updateStyleButtons();
-    });
-
-    $("style-interactive-btn").addEventListener("click", () => {
-      state.style = "interactive";
-      localStorage.setItem(STORAGE_KEYS.style, "interactive");
-      playTone("tap");
-      updateStyleButtons();
-    });
-
-    $("btn-start-exam").addEventListener("click", () => {
+    // 1. THI 30 CÂU (KHÔNG HIỆN ĐÁP ÁN KHI LÀM)
+    $("btn-start-exam30").addEventListener("click", () => {
       startSession({
-        title: "Thi Thử Vòng Cấp Trường (30 Câu)",
+        title: "Thi Chuẩn Cấp Trường (30 Câu)",
         questions: generateOfficial30Questions(),
-        isPractice: false
+        isPractice: false,
+        durationMinutes: window.EXAM_META.durationMinutes
       });
     });
 
+    // 2. THI TỔNG HỢP 50 CÂU (KHÔNG HIỆN ĐÁP ÁN KHI LÀM - NỘP BÀI MỚI CHẤM)
+    $("btn-start-exam50").addEventListener("click", () => {
+      startSession({
+        title: "Thi Tổng Hợp Bộ Đề (50 Câu)",
+        questions: generateExam50Questions(),
+        isPractice: false,
+        durationMinutes: window.EXAM_META.exam50DurationMinutes || 50
+      });
+    });
+
+    // 3. ÔN LUYỆN TỪNG CÂU (54 CÂU - CÓ GIẢI THÍCH NGAY)
     $("btn-start-all").addEventListener("click", () => {
       startSession({
         title: `Ôn Luyện Trọn Bộ ${window.QUESTIONS.length} Câu Hỏi`,
@@ -1679,10 +1664,11 @@
       });
     });
 
+    // 4. ÔN LẠI CÂU SAI
     $("btn-start-wrong").addEventListener("click", () => {
       const wrongList = getWrongQuestions();
       if (!wrongList.length) {
-        alert("Hiện tại bé chưa có câu nào làm sai! Bé hãy vào Thi thử 30 câu hoặc Ôn luyện 54 câu trước nhé.");
+        alert("Hiện tại bé chưa có câu nào làm sai! Bé hãy vào Thi 30 câu hoặc Thi 50 câu trước nhé.");
         return;
       }
       startSession({
@@ -1701,7 +1687,6 @@
       renderHomeScreen();
     });
 
-    // Quiz screen buttons
     $("btn-exit-quiz").addEventListener("click", () => {
       if (!state.isPractice) {
         if (!confirm("Bé đang trong phòng thi tính giờ. Thoát ra trang chủ sẽ hủy bài đang làm?")) return;
@@ -1736,13 +1721,7 @@
 
     $("btn-check-now").addEventListener("click", () => {
       const q = state.questions[state.currentIndex];
-      if (!q) return;
-      state.checkedMap[q.id] = true;
-      const ok = evaluateQuestion(q, state.responses[q.id], state.style);
-      recordQuestionStatus(q.id, ok);
-      playTone(ok ? "correct" : "wrong");
-      renderAnswerArea(q);
-      renderPracticeControls(q);
+      if (q) triggerPracticeCheck(q);
     });
 
     $("btn-prev-q").addEventListener("click", () => {
@@ -1770,7 +1749,6 @@
     $("btn-drawer-continue").addEventListener("click", () => $("drawer-modal").classList.add("hidden"));
     $("btn-drawer-submit").addEventListener("click", requestSubmitQuiz);
 
-    // Result screen buttons
     $("btn-retry-wrong-now").addEventListener("click", () => {
       if (state.lastResult && state.lastResult.wrongQuestions.length) {
         startSession({
@@ -1781,11 +1759,21 @@
       }
     });
 
-    $("btn-new-exam").addEventListener("click", () => {
+    $("btn-new-exam30").addEventListener("click", () => {
       startSession({
-        title: "Thi Thử Vòng Cấp Trường (30 Câu)",
+        title: "Thi Chuẩn Cấp Trường (30 Câu)",
         questions: generateOfficial30Questions(),
-        isPractice: false
+        isPractice: false,
+        durationMinutes: window.EXAM_META.durationMinutes
+      });
+    });
+
+    $("btn-new-exam50").addEventListener("click", () => {
+      startSession({
+        title: "Thi Tổng Hợp Bộ Đề (50 Câu)",
+        questions: generateExam50Questions(),
+        isPractice: false,
+        durationMinutes: window.EXAM_META.exam50DurationMinutes || 50
       });
     });
 
@@ -1797,11 +1785,6 @@
         renderReviewList();
       });
     });
-  }
-
-  // Initialize voices & UI
-  if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
-    window.speechSynthesis.onvoiceschanged = function () {};
   }
 
   initEvents();

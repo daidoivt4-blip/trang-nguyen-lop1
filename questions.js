@@ -1,14 +1,22 @@
 // Ngân hàng 54 câu hỏi Trạng Nguyên Tiếng Việt Lớp 1 - Vòng Cấp Trường (Ngày 2)
-// Trích xuất đầy đủ từ file PDF "TNTV 1 đề cấp trường.pdf"
-// Hỗ trợ 2 chế độ làm bài trên iPad / Điện thoại:
-//   1. "mcq" (100% Trắc nghiệm chạm chọn A, B, C, D - siêu dễ bấm cho bé Lớp 1)
-//   2. "interactive" (Mô phỏng chuẩn thao tác phòng thi Trạng Nguyên bằng chạm tay: ghép cặp, xếp nhóm, xếp chữ, điền từ)
+// Khớp 100% nội dung và hình thức trả lời gốc trong file PDF "TNTV 1 đề cấp trường.pdf" (42 trang):
+//   - "single": Trắc nghiệm 1 đáp án nút tròn (4 đáp án A, B, C, D) - Trang 2..4, 8..10
+//   - "multi": Trắc nghiệm chọn nhiều đáp án ô vuông (5 đáp án A, B, C, D, E) - Trang 5
+//   - "image-single": Trắc nghiệm 4 đáp án hình ảnh nút tròn (A, B, C, D) - Trang 6..7
+//   - "input-blank": Ô chữ nhật trống điền chữ/từ/số trực tiếp trong câu - Trang 11..16
+//   - "match": Ghép cặp tương ứng 2 cột thẻ xanh ngọc - Trang 17..23
+//   - "group": Xếp các tiếng/từ/câu từ khung nét đứt vào 2 khung nhóm - Trang 24..29
+//   - "order": Sắp xếp các thẻ chữ/tiếng trong khung xanh ngọc - Trang 30..33
+//   - "dropdown-blank": Ô chọn có mũi tên chỉ xuống [ Chọn đáp án | v ] (4 lựa chọn) - Trang 34..38, 41..42
+//   - "dual-dropdown": 2 ô chọn có mũi tên chỉ xuống [ Chọn đáp án | v ] trong cùng 1 câu - Trang 39..40
 
 window.EXAM_META = {
   title: "Trạng Nguyên Tiếng Việt – Lớp 1",
   subtitle: "Vòng Cấp Trường (Ngày 2)",
   durationMinutes: 30,
   standardQuestionCount: 30,
+  exam50QuestionCount: 50,
+  exam50DurationMinutes: 50,
   pointsPerQuestion: 10,
   passScore: 200
 };
@@ -25,7 +33,7 @@ window.TOPIC_CATEGORIES = [
 ];
 
 window.QUESTIONS = [
-  // ================= CÂU 1 =================
+  // ================= CÂU 1 (Trang 2, 3, 4) =================
   {
     id: "q01a",
     slot: 1,
@@ -63,7 +71,7 @@ window.QUESTIONS = [
     explanation: 'Tiếng "mẹ" gồm âm "m", âm "e" và thanh nặng.'
   },
 
-  // ================= CÂU 2 =================
+  // ================= CÂU 2 (Trang 2, 3, 4) =================
   {
     id: "q02a",
     slot: 2,
@@ -89,7 +97,7 @@ window.QUESTIONS = [
     explanation: '"Me" (quả me) là tên một loại quả có vị chua.'
   },
 
-  // ================= CÂU 3 =================
+  // ================= CÂU 3 (Trang 5 - ĐÚNG 5 ĐÁP ÁN A, B, C, D, E Ô VUÔNG) =================
   {
     id: "q03a",
     slot: 3,
@@ -99,22 +107,12 @@ window.QUESTIONS = [
     type: "multi",
     image: "images/c03_animals.png",
     prompt: "Bạn gà và bạn thỏ che đi các chữ cái nào?",
-    hint: "Bé hãy chạm chọn 2 chữ cái nhé!",
     options: ['chữ "â"', 'chữ "t"', 'chữ "a"', 'chữ "đ"', 'chữ "d"'],
     answers: [2, 3],
-    mcq: {
-      options: [
-        'chữ "â" và chữ "t"',
-        'chữ "a" và chữ "d"',
-        'chữ "a" và chữ "đ"',
-        'chữ "ă" và chữ "đ"'
-      ],
-      answer: 2
-    },
-    explanation: 'Bạn thỏ trắng che chữ "a", còn bạn gà trống trên gốc cây che chữ "đ" (có nét gạch ngang ở trên). Bạn chó nằm dưới mới che chữ "d".'
+    explanation: 'Bạn thỏ trắng che chữ "a" (đáp án C), còn bạn gà trống trên gốc cây che chữ "đ" (đáp án D, có nét gạch ngang ở trên). Bạn chó nằm dưới mới che chữ "d".'
   },
 
-  // ================= CÂU 4 =================
+  // ================= CÂU 4 (Trang 6, 7 - 4 HÌNH ẢNH NÚT TRÒN) =================
   {
     id: "q04a",
     slot: 4,
@@ -150,7 +148,7 @@ window.QUESTIONS = [
     explanation: 'Đáp án D là đôi đũa — tiếng "đũa" có âm "ua" (còn thìa, đĩa, dĩa đều có âm "ia").'
   },
 
-  // ================= CÂU 5 =================
+  // ================= CÂU 5 (Trang 8) =================
   {
     id: "q05a",
     slot: 5,
@@ -203,7 +201,7 @@ window.QUESTIONS = [
     explanation: 'Câu "Bé cất khăn cho mẹ." có tiếng "khăn" chứa vần "ăn".'
   },
 
-  // ================= CÂU 6 =================
+  // ================= CÂU 6 (Trang 9, 10) =================
   {
     id: "q06a",
     slot: 6,
@@ -239,7 +237,7 @@ window.QUESTIONS = [
     explanation: 'Ghép lại ta được câu đúng: "Chú gà mổ hạt ngô trên sân."'
   },
 
-  // ================= CÂU 7 =================
+  // ================= CÂU 7 (Trang 9, 10) =================
   {
     id: "q07a",
     slot: 7,
@@ -277,41 +275,37 @@ window.QUESTIONS = [
     explanation: "Trong tranh, bạn An đang cầm cọ vẽ một chú bò sữa trắng đốm đen."
   },
 
-  // ================= CÂU 8 =================
+  // ================= CÂU 8..12 (Trang 11..16 - Ô TRỐNG ĐIỀN TRỰC TIẾP TRONG CÂU) =================
   {
     id: "q08a",
     slot: 8,
     page: 11,
     label: "Câu 8",
     category: "chinh-ta",
-    type: "fill",
+    type: "input-blank",
     image: "images/c08_bo.png",
     prompt: "Điền chữ thích hợp vào chỗ trống sau:",
     beforeBlank: "quả ",
     afterBlank: "ơ",
     noSpaceAroundBlank: true,
-    options: ["b", "d", "đ", "m"],
-    answer: 0,
-    speechText: "Điền chữ thích hợp vào chỗ trống sau: quả ... chấm chấm ... ơ.",
-    explanation: 'Hình vẽ quả bơ → điền chữ "b" ta được từ "quả bơ".'
+    correctText: "b",
+    maxLen: 4,
+    explanation: 'Hình vẽ quả bơ → điền chữ "b" vào ô trống ta được từ "quả bơ".'
   },
-
-  // ================= CÂU 9 =================
   {
     id: "q09a",
     slot: 9,
     page: 12,
     label: "Câu 9 (Đề 1)",
     category: "chinh-ta",
-    type: "fill",
+    type: "input-blank",
     image: "images/c09a_ke_go.png",
     prompt: 'Điền "g" hoặc "gh" thích hợp vào chỗ trống.',
     beforeBlank: "Bố đặt bể cá trên kệ ",
     afterBlank: "ỗ.",
     noSpaceAroundBlank: true,
-    options: ["g", "gh"],
-    answer: 0,
-    speechText: "Điền gờ đơn hoặc gờ ghép thích hợp vào chỗ trống: Bố đặt bể cá trên kệ ... gỗ.",
+    correctText: "g",
+    maxLen: 4,
     explanation: 'Trước âm "ô" ta viết "g" (kệ gỗ). Chỉ trước các âm "e, ê, i" mới viết "gh".'
   },
   {
@@ -320,35 +314,31 @@ window.QUESTIONS = [
     page: 13,
     label: "Câu 9 (Đề 2)",
     category: "chinh-ta",
-    type: "fill",
+    type: "input-blank",
     image: "images/c09b_ban_ghe.png",
     prompt: 'Điền "g" hoặc "gh" thích hợp vào chỗ trống.',
     beforeBlank: "Bố lên phố mua bộ bàn ",
     afterBlank: "ế.",
     noSpaceAroundBlank: true,
-    options: ["g", "gh"],
-    answer: 1,
-    speechText: "Điền gờ đơn hoặc gờ ghép thích hợp vào chỗ trống: Bố lên phố mua bộ bàn ... ghế.",
+    correctText: "gh",
+    maxLen: 4,
     explanation: 'Đứng trước âm "ê" ta phải viết "gh" → "bộ bàn ghế".'
   },
-
-  // ================= CÂU 10 =================
   {
     id: "q10a",
     slot: 10,
     page: 14,
     label: "Câu 10 (Đề 1)",
     category: "tu-vung",
-    type: "fill",
+    type: "input-blank",
     image: "images/c10a_me.png",
     prompt: "Chọn từ trong ngoặc điền vào chỗ trống sau:",
-    wordBankHint: "(cam, nho, me)",
+    wordBank: ["cam", "nho", "me"],
     beforeBlank: "Tớ là quả ",
     afterBlank: ".",
-    options: ["cam", "nho", "me"],
-    answer: 2,
-    speechText: "Chọn từ trong ngoặc: cam, nho, me, điền vào chỗ trống sau: Tớ là quả ...",
-    explanation: 'Hình vẽ chùm quả me chín nâu → "Tớ là quả me."'
+    correctText: "me",
+    maxLen: 8,
+    explanation: 'Hình vẽ chùm quả me chín nâu → điền từ "me" ("Tớ là quả me.").'
   },
   {
     id: "q10b",
@@ -356,52 +346,46 @@ window.QUESTIONS = [
     page: 14,
     label: "Câu 10 (Đề 2)",
     category: "tu-vung",
-    type: "fill",
+    type: "input-blank",
     image: "images/c10b_na.png",
     prompt: "Chọn từ trong ngoặc điền vào chỗ trống sau:",
-    wordBankHint: "(na, nho, cam)",
+    wordBank: ["na", "nho", "cam"],
     beforeBlank: "Tớ là quả ",
     afterBlank: ".",
-    options: ["na", "nho", "cam"],
-    answer: 0,
-    speechText: "Chọn từ trong ngoặc: na, nho, cam, điền vào chỗ trống sau: Tớ là quả ...",
-    explanation: 'Hình vẽ quả na vỏ xanh có nhiều mắt → "Tớ là quả na."'
+    correctText: "na",
+    maxLen: 8,
+    explanation: 'Hình vẽ quả na vỏ xanh có nhiều mắt → điền từ "na" ("Tớ là quả na.").'
   },
-
-  // ================= CÂU 11 =================
   {
     id: "q11a",
     slot: 11,
     page: 15,
     label: "Câu 11",
     category: "chinh-ta",
-    type: "fill",
+    type: "input-blank",
     image: "images/c11_quet_la.png",
     prompt: 'Điền "l" hoặc "n" thích hợp vào chỗ trống.',
     beforeBlank: "Chị Thư và Hà quét ",
     afterBlank: "á trên sân.",
     noSpaceAroundBlank: true,
-    options: ["l", "n"],
-    answer: 0,
-    speechText: "Điền lờ hoặc nờ thích hợp vào chỗ trống: Chị Thư và Hà quét ... lá trên sân.",
+    correctText: "l",
+    maxLen: 4,
     explanation: 'Quét lá rụng trên sân → điền chữ "l" (quét lá).'
   },
-
-  // ================= CÂU 12 =================
   {
     id: "q12a",
     slot: 12,
     page: 16,
     label: "Câu 12 (Đề 1)",
     category: "sap-xep",
-    type: "fill",
+    type: "input-blank",
+    inputNumeric: true,
     image: "images/c12a_ochu1.png",
     prompt: "Điền số thích hợp vào chỗ trống.",
     beforeBlank: "Ô chữ trên có tất cả ",
     afterBlank: " từ chỉ con vật.",
-    options: ["2", "3", "4", "5"],
-    answer: 1,
-    speechText: "Điền số thích hợp vào chỗ trống: Ô chữ trên có tất cả bao nhiêu từ chỉ con vật?",
+    correctText: "3",
+    maxLen: 3,
     explanation: 'Có 3 từ chỉ con vật ở các hàng ngang: NHỆN (hàng 1), VẸT (hàng 2) và CUA (hàng 3). (Các từ "tủ", "lá", "mưa" không phải con vật).'
   },
   {
@@ -410,18 +394,18 @@ window.QUESTIONS = [
     page: 16,
     label: "Câu 12 (Đề 2)",
     category: "sap-xep",
-    type: "fill",
+    type: "input-blank",
+    inputNumeric: true,
     image: "images/c12b_ochu2.png",
     prompt: "Điền số thích hợp vào chỗ trống.",
     beforeBlank: "Ô chữ trên có tất cả ",
     afterBlank: " từ chỉ con vật.",
-    options: ["2", "3", "4", "5"],
-    answer: 2,
-    speechText: "Điền số thích hợp vào chỗ trống: Ô chữ trên có tất cả bao nhiêu từ chỉ con vật?",
+    correctText: "4",
+    maxLen: 3,
     explanation: 'Có 4 từ chỉ con vật ở các hàng ngang: SƯ TỬ (hàng 1), CÁ (hàng 2), GÀ (hàng 3) và DẾ (hàng 4). (Các từ "đen", "bát", "đèn", "đu đủ" không phải con vật).'
   },
 
-  // ================= CÂU 13 =================
+  // ================= CÂU 13..16 (Trang 17..23 - GHÉP CẶP 2 CỘT) =================
   {
     id: "q13a",
     slot: 13,
@@ -431,9 +415,9 @@ window.QUESTIONS = [
     type: "match",
     prompt: "Hãy ghép hình ảnh với tên con vật thích hợp.",
     leftItems: [
-      { img: "images/c13a_ga.png", label: "Hình 1" },
-      { img: "images/c13a_khi.png", label: "Hình 2" },
-      { img: "images/c13a_co.png", label: "Hình 3" }
+      { img: "images/c13a_ga.png", label: "Hình con gà" },
+      { img: "images/c13a_khi.png", label: "Hình con khỉ" },
+      { img: "images/c13a_co.png", label: "Hình con cò" }
     ],
     rightItems: [
       { text: "khỉ" },
@@ -441,16 +425,7 @@ window.QUESTIONS = [
       { text: "gà" }
     ],
     matchAnswer: [2, 0, 1],
-    mcq: {
-      options: [
-        "Hình 1: gà — Hình 2: khỉ — Hình 3: cò",
-        "Hình 1: khỉ — Hình 2: gà — Hình 3: cò",
-        "Hình 1: gà — Hình 2: cò — Hình 3: khỉ",
-        "Hình 1: cò — Hình 2: khỉ — Hình 3: gà"
-      ],
-      answer: 0
-    },
-    explanation: "Ghép đúng: Hình 1 là con gà, Hình 2 là con khỉ, Hình 3 là con cò."
+    explanation: "Ghép đúng: Hình 1 nối với gà, Hình 2 nối với khỉ, Hình 3 nối với cò."
   },
   {
     id: "q13b",
@@ -461,9 +436,9 @@ window.QUESTIONS = [
     type: "match",
     prompt: "Hãy ghép hình ảnh với tên đồ vật thích hợp.",
     leftItems: [
-      { img: "images/c13b_ghe.png", label: "Hình 1" },
-      { img: "images/c13b_xe.png", label: "Hình 2" },
-      { img: "images/c13b_tu.png", label: "Hình 3" }
+      { img: "images/c13b_ghe.png", label: "Hình cái ghế" },
+      { img: "images/c13b_xe.png", label: "Hình chiếc xe" },
+      { img: "images/c13b_tu.png", label: "Hình cái tủ" }
     ],
     rightItems: [
       { text: "xe" },
@@ -471,19 +446,8 @@ window.QUESTIONS = [
       { text: "tủ" }
     ],
     matchAnswer: [1, 0, 2],
-    mcq: {
-      options: [
-        "Hình 1: xe — Hình 2: ghế — Hình 3: tủ",
-        "Hình 1: ghế — Hình 2: xe — Hình 3: tủ",
-        "Hình 1: ghế — Hình 2: tủ — Hình 3: xe",
-        "Hình 1: tủ — Hình 2: xe — Hình 3: ghế"
-      ],
-      answer: 1
-    },
-    explanation: "Ghép đúng: Hình 1 là cái ghế, Hình 2 là chiếc xe, Hình 3 là cái tủ."
+    explanation: "Ghép đúng: Hình 1 nối với ghế, Hình 2 nối với xe, Hình 3 nối với tủ."
   },
-
-  // ================= CÂU 14 =================
   {
     id: "q14a",
     slot: 14,
@@ -503,15 +467,6 @@ window.QUESTIONS = [
       { text: "cù" }
     ],
     matchAnswer: [1, 0, 2],
-    mcq: {
-      options: [
-        "thật na — nết thà — cần cù",
-        "thật thà — nết cù — cần na",
-        "thật thà — nết na — cần cù",
-        "thật cù — nết na — cần thà"
-      ],
-      answer: 2
-    },
     explanation: 'Ba từ chỉ đức tính tốt đẹp là: "thật thà", "nết na", "cần cù".'
   },
   {
@@ -533,19 +488,8 @@ window.QUESTIONS = [
       { text: "đủ" }
     ],
     matchAnswer: [1, 0, 2],
-    mcq: {
-      options: [
-        "bí chua — cà ngô — đu đủ",
-        "bí ngô — cà chua — đu đủ",
-        "bí đủ — cà chua — đu ngô",
-        "bí ngô — cà đủ — đu chua"
-      ],
-      answer: 1
-    },
     explanation: 'Ba từ chỉ các loại quả quen thuộc là: "bí ngô", "cà chua", "đu đủ".'
   },
-
-  // ================= CÂU 15 =================
   {
     id: "q15a",
     slot: 15,
@@ -560,21 +504,12 @@ window.QUESTIONS = [
       { img: "images/c15a_card_ua.png", label: 'Âm "ua"' }
     ],
     rightItems: [
-      { img: "images/c15a_mia.png", label: "Hình A" },
-      { img: "images/c15a_lua.png", label: "Hình B" },
-      { img: "images/c15a_dua.png", label: "Hình C" }
+      { img: "images/c15a_mia.png", label: "Cây mía" },
+      { img: "images/c15a_lua.png", label: "Cây lúa" },
+      { img: "images/c15a_dua.png", label: "Cây dừa" }
     ],
     matchAnswer: [2, 0, 1],
-    mcq: {
-      options: [
-        '"ưa" – Hình C (dừa) | "ia" – Hình A (mía) | "ua" – Hình B (lúa)',
-        '"ưa" – Hình A (mía) | "ia" – Hình B (lúa) | "ua" – Hình C (dừa)',
-        '"ưa" – Hình B (lúa) | "ia" – Hình A (mía) | "ua" – Hình C (dừa)',
-        '"ưa" – Hình C (dừa) | "ia" – Hình B (lúa) | "ua" – Hình A (mía)'
-      ],
-      answer: 0
-    },
-    explanation: 'Cây dừa (Hình C) có âm "ưa"; cây mía (Hình A) có âm "ia"; cây lúa (Hình B) có âm "ua".'
+    explanation: 'Âm "ưa" ghép với cây dừa; âm "ia" ghép với cây mía; âm "ua" ghép với cây lúa.'
   },
   {
     id: "q15b",
@@ -590,24 +525,13 @@ window.QUESTIONS = [
       { img: "images/c15b_card_an.png", label: 'Vần "an"' }
     ],
     rightItems: [
-      { img: "images/c15b_den.png", label: "Hình A" },
-      { img: "images/c15b_dan.png", label: "Hình B" },
-      { img: "images/c15b_khan.png", label: "Hình C" }
+      { img: "images/c15b_den.png", label: "Đèn pin" },
+      { img: "images/c15b_dan.png", label: "Đàn ghi-ta" },
+      { img: "images/c15b_khan.png", label: "Khăn mặt" }
     ],
     matchAnswer: [0, 2, 1],
-    mcq: {
-      options: [
-        '"en" – Hình A (đèn) | "ăn" – Hình B (đàn) | "an" – Hình C (khăn)',
-        '"en" – Hình A (đèn) | "ăn" – Hình C (khăn) | "an" – Hình B (đàn)',
-        '"en" – Hình C (khăn) | "ăn" – Hình A (đèn) | "an" – Hình B (đàn)',
-        '"en" – Hình B (đàn) | "ăn" – Hình C (khăn) | "an" – Hình A (đèn)'
-      ],
-      answer: 1
-    },
-    explanation: 'Đèn pin (Hình A) có vần "en"; khăn mặt (Hình C) có vần "ăn"; cây đàn (Hình B) có vần "an".'
+    explanation: 'Vần "en" ghép với đèn pin; vần "ăn" ghép với khăn mặt; vần "an" ghép với cây đàn.'
   },
-
-  // ================= CÂU 16 =================
   {
     id: "q16a",
     slot: 16,
@@ -617,9 +541,9 @@ window.QUESTIONS = [
     type: "match",
     prompt: "Hãy ghép hình ảnh với câu mô tả tương ứng.",
     leftItems: [
-      { img: "images/c16a_le.png", label: "Hình 1" },
-      { img: "images/c16a_khe.png", label: "Hình 2" },
-      { img: "images/c16a_na.png", label: "Hình 3" }
+      { img: "images/c16a_le.png", label: "Tranh 1 (quả lê)" },
+      { img: "images/c16a_khe.png", label: "Tranh 2 (quả khế)" },
+      { img: "images/c16a_na.png", label: "Tranh 3 (quả na)" }
     ],
     rightItems: [
       { text: "Chị cho bé quả khế." },
@@ -627,16 +551,7 @@ window.QUESTIONS = [
       { text: "Chị cho bé quả na." }
     ],
     matchAnswer: [1, 0, 2],
-    mcq: {
-      options: [
-        "Hình 1: quả khế | Hình 2: quả lê | Hình 3: quả na",
-        "Hình 1: quả lê | Hình 2: quả na | Hình 3: quả khế",
-        "Hình 1: quả lê | Hình 2: quả khế | Hình 3: quả na",
-        "Hình 1: quả na | Hình 2: quả khế | Hình 3: quả lê"
-      ],
-      answer: 2
-    },
-    explanation: "Hình 1 là quả lê xanh; Hình 2 là quả khế vàng; Hình 3 là quả na."
+    explanation: "Tranh 1 là quả lê xanh; Tranh 2 là quả khế vàng; Tranh 3 là quả na."
   },
   {
     id: "q16b",
@@ -647,9 +562,9 @@ window.QUESTIONS = [
     type: "match",
     prompt: "Hãy ghép hình ảnh với câu mô tả tương ứng.",
     leftItems: [
-      { img: "images/c16b_ga.png", label: "Hình 1" },
-      { img: "images/c16b_cho.png", label: "Hình 2" },
-      { img: "images/c16b_tho.png", label: "Hình 3" }
+      { img: "images/c16b_ga.png", label: "Tranh 1 (đàn gà)" },
+      { img: "images/c16b_cho.png", label: "Tranh 2 (chú chó)" },
+      { img: "images/c16b_tho.png", label: "Tranh 3 (chú thỏ)" }
     ],
     rightItems: [
       { text: "Chú thỏ ở trên sân." },
@@ -657,19 +572,10 @@ window.QUESTIONS = [
       { text: "Chú chó sủa trên sân." }
     ],
     matchAnswer: [1, 2, 0],
-    mcq: {
-      options: [
-        "Hình 1: Đàn gà đi trên sân. | Hình 2: Chú chó sủa trên sân. | Hình 3: Chú thỏ ở trên sân.",
-        "Hình 1: Chú thỏ ở trên sân. | Hình 2: Đàn gà đi trên sân. | Hình 3: Chú chó sủa trên sân.",
-        "Hình 1: Đàn gà đi trên sân. | Hình 2: Chú thỏ ở trên sân. | Hình 3: Chú chó sủa trên sân.",
-        "Hình 1: Chú chó sủa trên sân. | Hình 2: Đàn gà đi trên sân. | Hình 3: Chú thỏ ở trên sân."
-      ],
-      answer: 0
-    },
-    explanation: "Hình 1 có đàn gà trên sân; Hình 2 có chú chó sủa trên sân; Hình 3 có chú thỏ trắng trên sân."
+    explanation: "Tranh 1: Đàn gà đi trên sân. Tranh 2: Chú chó sủa trên sân. Tranh 3: Chú thỏ ở trên sân."
   },
 
-  // ================= CÂU 17 =================
+  // ================= CÂU 17..20 (Trang 24..29 - XẾP VÀO 2 NHÓM) =================
   {
     id: "q17a",
     slot: 17,
@@ -683,15 +589,6 @@ window.QUESTIONS = [
       { title: "Tiếng có thanh sắc ( ´ )", members: ["bí", "ghế", "đá"] },
       { title: "Tiếng có thanh huyền ( ` )", members: ["cờ", "quà", "cà"] }
     ],
-    mcq: {
-      options: [
-        "Thanh sắc: bí, ghế, đá | Thanh huyền: cờ, quà, cà",
-        "Thanh sắc: bí, quà, đá | Thanh huyền: cờ, ghế, cà",
-        "Thanh sắc: cờ, ghế, đá | Thanh huyền: bí, quà, cà",
-        "Thanh sắc: bí, ghế, cà | Thanh huyền: cờ, quà, đá"
-      ],
-      answer: 0
-    },
     explanation: 'Các tiếng "bí, ghế, đá" mang dấu sắc (´); các tiếng "cờ, quà, cà" mang dấu huyền (`).'
   },
   {
@@ -707,19 +604,8 @@ window.QUESTIONS = [
       { title: "Tiếng có thanh hỏi ( ? )", members: ["vở", "rổ", "cỏ"] },
       { title: "Tiếng có thanh ngã ( ~ )", members: ["xã", "đỗ", "mũ"] }
     ],
-    mcq: {
-      options: [
-        "Thanh hỏi: xã, rổ, cỏ | Thanh ngã: vở, đỗ, mũ",
-        "Thanh hỏi: vở, rổ, cỏ | Thanh ngã: xã, đỗ, mũ",
-        "Thanh hỏi: vở, đỗ, cỏ | Thanh ngã: xã, rổ, mũ",
-        "Thanh hỏi: vở, rổ, mũ | Thanh ngã: xã, đỗ, cỏ"
-      ],
-      answer: 1
-    },
     explanation: 'Các tiếng "vở, rổ, cỏ" mang dấu hỏi (?); các tiếng "xã, đỗ, mũ" mang dấu ngã (~).'
   },
-
-  // ================= CÂU 18 =================
   {
     id: "q18a",
     slot: 18,
@@ -733,19 +619,8 @@ window.QUESTIONS = [
       { title: 'Tiếng có vần "an"', members: ["đan", "màn", "ngan", "bản"] },
       { title: 'Tiếng có vần "at"', members: ["cát", "đạt", "phạt", "nhát"] }
     ],
-    mcq: {
-      options: [
-        'Vần "an": đan, màn, đạt, bản | Vần "at": cát, ngan, phạt, nhát',
-        'Vần "an": cát, đạt, phạt, nhát | Vần "at": đan, màn, ngan, bản',
-        'Vần "an": đan, màn, ngan, bản | Vần "at": cát, đạt, phạt, nhát',
-        'Vần "an": đan, màn, ngan, nhát | Vần "at": cát, đạt, phạt, bản'
-      ],
-      answer: 2
-    },
     explanation: 'Nhóm vần "an" gồm: đan, màn, ngan, bản. Nhóm vần "at" gồm: cát, đạt, phạt, nhát.'
   },
-
-  // ================= CÂU 19 =================
   {
     id: "q19a",
     slot: 19,
@@ -759,19 +634,8 @@ window.QUESTIONS = [
       { title: 'Từ ngữ chứa tiếng có vần "ân"', members: ["cần cù", "nhân dân", "quả mận", "sân nhà"] },
       { title: 'Từ ngữ chứa tiếng có vần "an"', members: ["gà rán", "giản dị", "nhà sàn", "bàn ghế"] }
     ],
-    mcq: {
-      options: [
-        'Vần "ân": cần cù, nhân dân, quả mận, sân nhà | Vần "an": gà rán, giản dị, nhà sàn, bàn ghế',
-        'Vần "ân": cần cù, giản dị, quả mận, sân nhà | Vần "an": gà rán, nhân dân, nhà sàn, bàn ghế',
-        'Vần "ân": gà rán, giản dị, nhà sàn, bàn ghế | Vần "an": cần cù, nhân dân, quả mận, sân nhà',
-        'Vần "ân": cần cù, nhân dân, nhà sàn, sân nhà | Vần "an": gà rán, giản dị, quả mận, bàn ghế'
-      ],
-      answer: 0
-    },
-    explanation: 'Vần "ân": cần cù (cần), nhân dân (nhân, dân), quả mận (mận), sân nhà (sân). Vần "an": gà rán (rán), giản dị (giản), nhà sàn (sàn), bàn ghế (bàn).'
+    explanation: 'Vần "ân": cần cù, nhân dân, quả mận, sân nhà. Vần "an": gà rán, giản dị, nhà sàn, bàn ghế.'
   },
-
-  // ================= CÂU 20 =================
   {
     id: "q20a",
     slot: 20,
@@ -798,15 +662,6 @@ window.QUESTIONS = [
         members: ["Mẹ giặt vết bẩn ở quần.", "Bố đưa Nga quà Tết.", "Cô khen Nga nết na."]
       }
     ],
-    mcq: {
-      options: [
-        'Vần "et": chú vẹt, vết bẩn, mùa rét | Vần "êt": két sắt, quà Tết, nết na',
-        'Vần "et": chú vẹt, két sắt, mùa rét | Vần "êt": vết bẩn, quà Tết, nết na',
-        'Vần "et": vết bẩn, quà Tết, nết na | Vần "êt": chú vẹt, két sắt, mùa rét',
-        'Vần "et": chú vẹt, két sắt, nết na | Vần "êt": vết bẩn, mùa rét, quà Tết'
-      ],
-      answer: 1
-    },
     explanation: 'Tiếng có vần "et": vẹt, két, rét. Tiếng có vần "êt": vết, Tết, nết.'
   },
   {
@@ -835,19 +690,10 @@ window.QUESTIONS = [
         members: ["Bà và mẹ đi chùa.", "Bé nô đùa trên sân.", "Mẹ đi chợ mua cá."]
       }
     ],
-    mcq: {
-      options: [
-        'Có "ia": chia quà, đưa thìa, đĩa nho | Có "ua": đi chùa, nô đùa, mua cá',
-        'Có "ia": đưa thìa, đĩa nho, đi chùa | Có "ua": chia quà, nô đùa, mua cá',
-        'Có "ia": đi chùa, nô đùa, mua cá | Có "ua": chia quà, đưa thìa, đĩa nho',
-        'Có "ia": chia quà, nô đùa, đĩa nho | Có "ua": đưa thìa, đi chùa, mua cá'
-      ],
-      answer: 0
-    },
     explanation: 'Tiếng có "ia": chia, thìa, đĩa (lưu ý tiếng "quà" là âm đầu "qu" ghép với âm "a", không phải "ua"). Tiếng có "ua": chùa, đùa, mua.'
   },
 
-  // ================= CÂU 21 =================
+  // ================= CÂU 21..23 (Trang 30..33 - SẮP XẾP THẺ TRONG KHUNG XANH NGỌC) =================
   {
     id: "q21a",
     slot: 21,
@@ -858,20 +704,15 @@ window.QUESTIONS = [
     orderKind: "letters-alpha",
     prompt: "Sắp xếp các chữ sau theo đúng thứ tự xuất hiện trong bảng chữ cái.",
     tiles: ["ê", "m", "ô", "ă"],
+    tileImages: [
+      "images/c21_e_hat.png",
+      "images/c21_m.png",
+      "images/c21_o_hat.png",
+      "images/c21_a_breve.png"
+    ],
     answerOrder: ["ă", "ê", "m", "ô"],
-    mcq: {
-      options: [
-        "ă → ê → m → ô",
-        "ă → ô → ê → m",
-        "ê → ă → m → ô",
-        "ă → ê → ô → m"
-      ],
-      answer: 0
-    },
     explanation: "Thứ tự đúng trong bảng chữ cái Tiếng Việt là: a, ă, â, b, c, d, đ, e, ê, ..., m, ..., o, ô."
   },
-
-  // ================= CÂU 22 =================
   {
     id: "q22a",
     slot: 22,
@@ -883,15 +724,6 @@ window.QUESTIONS = [
     prompt: "Sắp xếp các tiếng sau thành câu hoàn chỉnh.",
     tiles: ["phi.", "rô", "Mẹ", "cá", "rán"],
     answerOrder: ["Mẹ", "rán", "cá", "rô", "phi."],
-    mcq: {
-      options: [
-        "Mẹ cá rán rô phi.",
-        "Mẹ rán cá rô phi.",
-        "Cá rô rán Mẹ phi.",
-        "Mẹ rán rô cá phi."
-      ],
-      answer: 1
-    },
     explanation: 'Câu hoàn chỉnh đúng là: "Mẹ rán cá rô phi."'
   },
   {
@@ -905,19 +737,8 @@ window.QUESTIONS = [
     prompt: "Sắp xếp các tiếng sau thành câu hoàn chỉnh.",
     tiles: ["Trí", "bắn", "trên", "bi", "sân."],
     answerOrder: ["Trí", "bắn", "bi", "trên", "sân."],
-    mcq: {
-      options: [
-        "Trí trên bắn bi sân.",
-        "Bi bắn Trí trên sân.",
-        "Trí bắn bi trên sân.",
-        "Trí bắn trên bi sân."
-      ],
-      answer: 2
-    },
     explanation: 'Câu hoàn chỉnh đúng là: "Trí bắn bi trên sân."'
   },
-
-  // ================= CÂU 23 =================
   {
     id: "q23a",
     slot: 23,
@@ -931,10 +752,6 @@ window.QUESTIONS = [
     prompt: "Sắp xếp các chữ thành từ ngữ chỉ đồ vật sau:",
     tiles: ["q", "g", "u", "à", "ỏ", "i"],
     answerOrder: ["g", "i", "ỏ", "q", "u", "à"],
-    mcq: {
-      options: ["giỏ quà", "gỏi qua", "quà giỏ", "gió qua"],
-      answer: 0
-    },
     explanation: 'Ghép các chữ cái "g - i - ỏ" và "q - u - à" ta được từ "giỏ quà".'
   },
   {
@@ -950,42 +767,36 @@ window.QUESTIONS = [
     prompt: "Sắp xếp các chữ thành từ ngữ chỉ hoạt động sau:",
     tiles: ["u", "h", "q", "n", "à", "é", "t"],
     answerOrder: ["q", "u", "é", "t", "n", "h", "à"],
-    mcq: {
-      options: ["quét nhà", "nhà quét", "quạt nhà", "quét nha"],
-      answer: 0
-    },
     explanation: 'Ghép các chữ cái "q - u - é - t" và "n - h - à" ta được từ chỉ hoạt động "quét nhà".'
   },
 
-  // ================= CÂU 24 =================
+  // ================= CÂU 24..30 (Trang 34..42 - Ô CHỌN MŨI TÊN CHỈ XUỐNG [ Chọn đáp án | v ]) =================
   {
     id: "q24a",
     slot: 24,
     page: 34,
     label: "Câu 24",
     category: "tu-vung",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c24_no.png",
     prompt: "Chọn từ thích hợp điền vào chỗ trống.",
     beforeBlank: "Đây là cái ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["nơ", "mơ", "cờ", "lọ"],
     answer: 0,
     explanation: 'Hình ảnh chiếc nơ màu hồng → "Đây là cái nơ."'
   },
-
-  // ================= CÂU 25 =================
   {
     id: "q25a",
     slot: 25,
     page: 35,
     label: "Câu 25 (Đề 1)",
     category: "tu-vung",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c25a_vet.png",
     prompt: "Chọn từ thích hợp điền vào chỗ trống.",
     beforeBlank: "Đây là con ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["vịt", "vẹt", "cò", "sẻ"],
     answer: 1,
     explanation: 'Hình ảnh chú vẹt lông xanh mỏ quặp → "Đây là con vẹt."'
@@ -996,28 +807,26 @@ window.QUESTIONS = [
     page: 35,
     label: "Câu 25 (Đề 2)",
     category: "tu-vung",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c25b_tre.png",
     prompt: "Chọn từ thích hợp điền vào chỗ trống.",
     beforeBlank: "Đây là cây ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["đa", "lúa", "tre", "dừa"],
     answer: 2,
     explanation: 'Hình ảnh khóm tre xanh nhiều đốt → "Đây là cây tre."'
   },
-
-  // ================= CÂU 26 =================
   {
     id: "q26a",
     slot: 26,
     page: 36,
     label: "Câu 26 (Đề 1)",
     category: "am-van",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c26a_cua_rua.png",
     prompt: "Chọn đáp án thích hợp điền vào chỗ trống.",
     beforeBlank: "Tên hai con vật trên có chung âm ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["ia", "ua", "ưa", "ô"],
     answer: 1,
     explanation: 'Con "cua" và con "rùa" đều có chung âm "ua".'
@@ -1028,27 +837,25 @@ window.QUESTIONS = [
     page: 38,
     label: "Câu 26 (Đề 2)",
     category: "am-van",
-    type: "fill",
+    type: "dropdown-blank",
     prompt: "Chọn vần thích hợp điền vào chỗ trống.",
     beforeBlank: 'Các từ ngữ "san sẻ", "bạn thân", "bàn ăn" có chung vần ',
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["an", "ăn", "ân", "at"],
     answer: 0,
     explanation: 'Các tiếng "san", "bạn", "bàn" đều có chung vần "an".'
   },
-
-  // ================= CÂU 27 =================
   {
     id: "q27a",
     slot: 27,
     page: 37,
     label: "Câu 27 (Đề 1)",
     category: "am-van",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c27a_bua_dua.png",
     prompt: "Chọn đáp án thích hợp điền vào chỗ trống.",
     beforeBlank: "Tên hai đồ vật trên có chung âm ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["ia", "ưa", "ua", "ơ"],
     answer: 2,
     explanation: 'Cái "búa" và đôi "đũa" đều có chung âm "ua".'
@@ -1059,41 +866,30 @@ window.QUESTIONS = [
     page: 38,
     label: "Câu 27 (Đề 2)",
     category: "am-van",
-    type: "fill",
+    type: "dropdown-blank",
     prompt: "Chọn vần thích hợp điền vào chỗ trống.",
     beforeBlank: 'Các từ ngữ "chăn màn", "khăn mặt", "che chắn" có chung vần ',
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["an", "ăn", "ân", "ăt"],
     answer: 1,
     explanation: 'Các tiếng "chăn", "khăn", "chắn" đều có chung vần "ăn".'
   },
-
-  // ================= CÂU 28 =================
   {
     id: "q28a",
     slot: 28,
     page: 39,
     label: "Câu 28 (Đề 1)",
     category: "chinh-ta",
-    type: "dual-fill",
+    type: "dual-dropdown",
     image: "images/c28a_ho_sen1.png",
     prompt: "Chọn từ ngữ thích hợp điền vào chỗ trống.",
     part1: "Trong hình trên có từ ngữ ",
     part2: " viết sai chính tả, sửa lại là ",
-    part3: ".",
-    options1: ["sàn nhà", "củ sắn", "bò xữa"],
+    part3: " .",
+    options1: ["sàn nhà", "củ sắn", "bò xữa", "hoa sen"],
     answer1: 2,
     options2: ["bò sữa", "bò sứa", "bò sửa", "bò xưa"],
     answer2: 0,
-    mcq: {
-      options: [
-        'Từ sai: "củ sắn" → Sửa lại là: "củ xắn"',
-        'Từ sai: "bò xữa" → Sửa lại là: "bò sữa"',
-        'Từ sai: "sàn nhà" → Sửa lại là: "xàn nhà"',
-        'Từ sai: "bò xữa" → Sửa lại là: "bò sửa"'
-      ],
-      answer: 1
-    },
     explanation: 'Từ "bò xữa" viết sai âm "x", phải sửa lại thành "bò sữa" (viết với âm "s" và dấu ngã).'
   },
   {
@@ -1102,57 +898,44 @@ window.QUESTIONS = [
     page: 40,
     label: "Câu 28 (Đề 2)",
     category: "chinh-ta",
-    type: "dual-fill",
+    type: "dual-dropdown",
     image: "images/c28b_ho_sen2.png",
     prompt: "Chọn từ ngữ thích hợp điền vào chỗ trống.",
     part1: "Trong hình trên có từ ngữ ",
     part2: " viết sai chính tả, sửa lại là ",
-    part3: ".",
-    options1: ["che chở", "chia sẻ", "lá trè"],
+    part3: " .",
+    options1: ["che chở", "chia sẻ", "lá trè", "hoa sen"],
     answer1: 2,
     options2: ["lá chè", "lá chờ", "ná chè", "lá trờ"],
     answer2: 0,
-    mcq: {
-      options: [
-        'Từ sai: "che chở" → Sửa lại là: "tre chở"',
-        'Từ sai: "chia sẻ" → Sửa lại là: "tria sẻ"',
-        'Từ sai: "lá trè" → Sửa lại là: "lá chè"',
-        'Từ sai: "lá trè" → Sửa lại là: "ná chè"'
-      ],
-      answer: 2
-    },
     explanation: 'Từ "lá trè" viết sai âm đầu "tr", sửa lại đúng chính tả là "lá chè" (âm "ch").'
   },
-
-  // ================= CÂU 29 =================
   {
     id: "q29a",
     slot: 29,
     page: 41,
     label: "Câu 29",
     category: "tu-vung",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c29_bat_che.png",
     prompt: "Chọn từ thích hợp điền vào chỗ trống.",
     beforeBlank: "Chị Thư đưa ",
     afterBlank: " chè cho Thơ ăn.",
     options: ["bát", "quả", "bông", "con"],
     answer: 0,
-    explanation: 'Trong tranh, chị Thư bưng bát chè đưa cho em Thơ → điền từ "bát".'
+    explanation: 'Trong tranh, chị Thư bưng bát chè đưa cho em Thơ → chọn từ "bát".'
   },
-
-  // ================= CÂU 30 =================
   {
     id: "q30a",
     slot: 30,
     page: 42,
     label: "Câu 30 (Đề 1)",
     category: "duoi-hinh",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c30a_ga_tre.png",
     prompt: "Đuổi hình bắt chữ: Đây là gì?",
     beforeBlank: "Đáp án: ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["gà tre", "gà trống", "cây tre", "gà ri"],
     answer: 0,
     explanation: 'Ghép hình con "gà" với bụi "tre" → ta được từ "gà tre"!'
@@ -1163,11 +946,11 @@ window.QUESTIONS = [
     page: 42,
     label: "Câu 30 (Đề 2)",
     category: "duoi-hinh",
-    type: "fill",
+    type: "dropdown-blank",
     image: "images/c30b_ca_qua.png",
     prompt: "Đuổi hình bắt chữ: Đây là gì?",
     beforeBlank: "Đáp án: ",
-    afterBlank: ".",
+    afterBlank: " .",
     options: ["cá quả", "cá vàng", "quả táo", "cá cờ"],
     answer: 0,
     explanation: 'Ghép hình con "cá" với "quả" (táo) → ta được từ "cá quả" (tên một loài cá quen thuộc)!'
