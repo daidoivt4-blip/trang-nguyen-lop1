@@ -455,7 +455,7 @@
   function renderHistory() {
     const box = $("history-container");
     if (!state.history.length) {
-      box.innerHTML = `<div style="color:#6b533b; font-weight:700; font-size:0.92rem; padding:8px 4px;">Chưa có lượt nộp bài nào. Bé hãy vào <b>"Thi Chuẩn Cấp Trường (30 Câu)"</b> hoặc <b>"Thi Tổng Hợp (50 Câu)"</b> để ghi danh lên Bảng Vàng nhé!</div>`;
+      box.innerHTML = `<div style="color:#6b533b; font-weight:700; font-size:0.92rem; padding:8px 4px;">Chưa có lượt nộp bài nào. Bé hãy vào <b>"Thi Chuẩn Cấp Trường (30 Câu)"</b> hoặc <b>"Thi Hết Bộ Đề (54 Câu)"</b> để ghi danh lên Bảng Vàng nhé!</div>`;
       return;
     }
     box.innerHTML = state.history
@@ -499,16 +499,9 @@
     return chosen;
   }
 
-  function generateExam50Questions() {
-    // Bước 1: Đảm bảo có đủ 1 câu ở mỗi vị trí từ Câu 1 -> Câu 30 (30 câu gốc)
-    const base30 = generateOfficial30Questions();
-    const pickedIds = new Set(base30.map((q) => q.id));
-    // Bước 2: Lấy ngẫu nhiên thêm 20 câu không trùng từ phần còn lại của bộ đề PDF
-    const remaining = shuffleArray(window.QUESTIONS.filter((q) => !pickedIds.has(q.id)));
-    const extra20 = remaining.slice(0, Math.max(0, 50 - base30.length));
-    // Sắp xếp mượt theo thứ tự slot 1 -> 30 giống bố cục đề thi thật
-    const all50 = [...base30, ...extra20].sort((a, b) => a.slot - b.slot || a.page - b.page);
-    return all50;
+  function generateExamAll54Questions() {
+    // Lấy ĐẦY ĐỦ TẤT CẢ 54 câu hỏi trong file PDF (không bỏ sót bất kỳ câu nào), sắp xếp mượt từ Câu 1 -> Câu 30
+    return [...window.QUESTIONS].sort((a, b) => a.slot - b.slot || a.page - b.page);
   }
 
   function startSession({ title, questions, isPractice, durationMinutes = 30, startIndex = 0 }) {
@@ -1645,13 +1638,13 @@
       });
     });
 
-    // 2. THI TỔNG HỢP 50 CÂU (KHÔNG HIỆN ĐÁP ÁN KHI LÀM - NỘP BÀI MỚI CHẤM)
+    // 2. THI HẾT TRỌN BỘ 54 CÂU (KHÔNG HIỆN ĐÁP ÁN KHI LÀM - NỘP BÀI MỚI CHẤM)
     $("btn-start-exam50").addEventListener("click", () => {
       startSession({
-        title: "Thi Tổng Hợp Bộ Đề (50 Câu)",
-        questions: generateExam50Questions(),
+        title: `Thi Trọn Bộ Đề (${window.QUESTIONS.length} Câu)`,
+        questions: generateExamAll54Questions(),
         isPractice: false,
-        durationMinutes: window.EXAM_META.exam50DurationMinutes || 50
+        durationMinutes: window.EXAM_META.examAllDurationMinutes || 55
       });
     });
 
@@ -1668,7 +1661,7 @@
     $("btn-start-wrong").addEventListener("click", () => {
       const wrongList = getWrongQuestions();
       if (!wrongList.length) {
-        alert("Hiện tại bé chưa có câu nào làm sai! Bé hãy vào Thi 30 câu hoặc Thi 50 câu trước nhé.");
+        alert("Hiện tại bé chưa có câu nào làm sai! Bé hãy vào Thi 30 câu hoặc Thi hết 54 câu trước nhé.");
         return;
       }
       startSession({
@@ -1770,10 +1763,10 @@
 
     $("btn-new-exam50").addEventListener("click", () => {
       startSession({
-        title: "Thi Tổng Hợp Bộ Đề (50 Câu)",
-        questions: generateExam50Questions(),
+        title: `Thi Trọn Bộ Đề (${window.QUESTIONS.length} Câu)`,
+        questions: generateExamAll54Questions(),
         isPractice: false,
-        durationMinutes: window.EXAM_META.exam50DurationMinutes || 50
+        durationMinutes: window.EXAM_META.examAllDurationMinutes || 55
       });
     });
 

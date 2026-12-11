@@ -15,8 +15,7 @@ window.EXAM_META = {
   subtitle: "Vòng Cấp Trường (Ngày 2)",
   durationMinutes: 30,
   standardQuestionCount: 30,
-  exam50QuestionCount: 50,
-  exam50DurationMinutes: 50,
+  examAllDurationMinutes: 55,
   pointsPerQuestion: 10,
   passScore: 200
 };

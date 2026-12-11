@@ -470,7 +470,7 @@ button, input, select {
    MÀN HÌNH BÀI THI - MÔ PHỎNG Y HỆT GIAO DIỆN ĐỀ THI GỐC TRONG FILE PDF
    ========================================================================== */
 .quiz-screen-wrap {
-  padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
 }
 
 .quiz-topbar {
@@ -580,7 +580,7 @@ button, input, select {
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 14px;
-  padding: 26px 30px 34px;
+  padding: 24px 28px 68px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
   color: var(--exam-text);
   font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -668,7 +668,7 @@ button, input, select {
 
 .exam-main-image {
   max-width: 100%;
-  max-height: 280px;
+  max-height: 225px;
   width: auto;
   height: auto;
   object-fit: contain;
